@@ -1,0 +1,557 @@
+.portfolio {
+  display: grid;
+  grid-template-columns: minmax(350px, 2fr) minmax(0, 3fr);
+  gap: 18px;
+  align-items: start;
+}
+.portfolio .panel {
+  min-width: 0;
+  padding: 16px;
+}
+.portfolio,
+.ledger-dialog,
+.ledger-actions {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.portfolio button,
+.ledger-dialog button,
+.ledger-actions button,
+.instrument,
+.operations-head,
+.quote,
+.ledger-actions,
+.switch,
+.marker-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.portfolio button,
+.ledger-dialog button,
+.ledger-actions button {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.portfolio svg,
+.ledger-actions svg {
+  width: 17px;
+  flex-shrink: 0;
+}
+.switch {
+  border: 1px solid #3c5266;
+  border-radius: 14px;
+  padding: 3px;
+  gap: 2px;
+  background: #081521;
+}
+.switch button,
+.ledger-actions button {
+  flex: 1;
+}
+.switch .SELL[aria-pressed="true"],
+button.sell {
+  background: #e01a41;
+  color: white;
+  border: 0;
+}
+button.buy {
+  background: var(--mint);
+  color: var(--bg);
+  border: 0;
+}
+.instrument {
+  margin: 12px 0;
+  gap: 4px;
+}
+.instrument select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  font-weight: 600;
+}
+.instrument button,
+.initial,
+.quote button {
+  color: var(--mint);
+  border: var(--line);
+}
+.instrument button {
+  padding-inline: 7px;
+  gap: 3px;
+}
+.initial {
+  width: 100%;
+  margin-top: 10px;
+}
+.values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: var(--line);
+  border-radius: 12px;
+  background: linear-gradient(125deg, #0d2130, #08121d);
+}
+.values div {
+  padding: 14px 12px;
+  color: #c6d6e5;
+  font-size: 13px;
+}
+.values div:nth-child(even) {
+  border-left: var(--line);
+}
+.values div:nth-child(n + 3) {
+  border-top: var(--line);
+}
+.values strong {
+  margin-top: 4px;
+  font-size: clamp(17px, 1.42vw, 22px);
+}
+.values div:nth-child(-n + 2) strong {
+  font-size: clamp(21px, 1.9vw, 30px);
+}
+.values .pmc,
+.ledger-total strong {
+  color: var(--orange);
+}
+.gain {
+  color: var(--mint);
+}
+.loss,
+.ledger-dialog [role="alert"],
+.trash {
+  color: #ff8194;
+}
+.quote {
+  font-size: 13px;
+  min-height: 74px;
+  padding: 10px 0;
+}
+.quote span {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.quote button {
+  margin-left: auto;
+}
+.operations-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.operations-head h2 {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.portfolio ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.portfolio .trade-row {
+  display: grid;
+  grid-template-columns: 1.55fr 1.15fr 1.25fr 1fr 20px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 13px 4px;
+  line-height: 1.55;
+  border-top: var(--line);
+  border-radius: 0;
+  font-weight: 400;
+}
+.trade-row span span,
+.headings,
+.trade-note,
+.headings button,
+.ledger-disclaimer {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.portfolio .headings {
+  padding-block: 3px;
+  margin-top: 12px;
+}
+.headings button {
+  padding: 0;
+}
+.trade-note {
+  grid-column: 1/-1;
+  white-space: pre-wrap;
+}
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  color: #def2ff;
+  background: #264258;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.badge.BUY {
+  background: #064d40;
+  color: #65ffdc;
+}
+.badge.SELL {
+  background: #76172c;
+  color: #ffe1e7;
+}
+@media (max-width: 1050px) {
+  .portfolio {
+    grid-template-columns: 1fr;
+  }
+  .position {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    align-items: center;
+  }
+  .instrument,
+  .initial {
+    margin: 0;
+  }
+  .values {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .values div:nth-child(3) {
+    border-top: 0;
+    border-left: var(--line);
+  }
+  .values div:nth-child(4) {
+    border-left: 0;
+  }
+  .values div:nth-child(5) {
+    border-left: var(--line);
+  }
+}
+@media (max-width: 740px) {
+  .position {
+    display: block;
+  }
+  .portfolio {
+    gap: 12px;
+  }
+  .portfolio .panel {
+    padding: 12px;
+  }
+  .instrument {
+    margin: 10px 0;
+  }
+  .initial {
+    margin-top: 8px;
+  }
+  .values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .values div {
+    padding: 10px 8px;
+  }
+  .values div:nth-child(3) {
+    border-top: var(--line);
+    border-left: 0;
+  }
+  .values div:nth-child(4) {
+    border-left: var(--line);
+  }
+  .values div:nth-child(5) {
+    border-left: 0;
+  }
+  .operations-head .switch {
+    width: 100%;
+  }
+  .portfolio .trade-row {
+    grid-template-columns: 1.3fr 1fr 1fr 18px;
+    font-size: 13px;
+    padding-inline: 0;
+    gap: 4px;
+  }
+  .trade-row .history-ref {
+    display: none;
+  }
+  .trade-row span span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 740px) and (min-height: 501px), (max-width: 599px) {
+  /* Riserva una riga alla navigazione, anche quando si scorre fino all'ultima voce. */
+  #root {
+    height: 100dvh;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  main {
+    min-height: 0;
+    padding-bottom: 0;
+    overflow-y: auto;
+    scroll-padding: 8px;
+  }
+  main > * {
+    flex-shrink: 0;
+  }
+  main > .chart {
+    flex: 1 0 auto;
+  }
+}
+html:has(.ledger-dialog[open]) {
+  overflow: hidden;
+}
+body:has(.ledger-dialog[open]) nav {
+  visibility: hidden;
+}
+.ledger-dialog {
+  position: fixed;
+  inset: auto 0 auto auto;
+  margin: 0;
+  width: min(460px, 100%);
+  height: var(--visible-height);
+  max-width: 100%;
+  max-height: none;
+  overflow: hidden;
+  padding: 0 max(18px, env(safe-area-inset-right)) 0
+    max(18px, env(safe-area-inset-left));
+  border: 1px solid #375167;
+  border-radius: 20px 0 0 20px;
+  color: inherit;
+  background: var(--surface);
+}
+.ledger-dialog::backdrop {
+  background: #01081088;
+}
+.ledger-dialog form {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ledger-head {
+  padding-top: env(safe-area-inset-top);
+}
+.ledger-head .switch {
+  margin: 8px 0;
+}
+.ledger-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 10px;
+  padding: 4px 3px 14px;
+}
+.ledger-fields label {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin: 9px 0;
+}
+.ledger-fields input,
+.ledger-fields select,
+.ledger-fields textarea {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  background: #07131f;
+  color: inherit;
+  border: 1px solid #41586c;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 7px;
+}
+.ledger-fields input[inputmode="decimal"] {
+  text-align: right;
+}
+.ledger-fields label.ledger-note {
+  grid-template-columns: 1fr;
+}
+.ledger-fields textarea {
+  resize: vertical;
+}
+.ledger-fields p,
+.reference,
+.marker-preview,
+.ledger-total span {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ledger-total {
+  border-top: var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.ledger-total div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.ledger-foot {
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  border-top: var(--line);
+}
+.ledger-foot div:not(.ledger-actions) {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.ledger-foot button[type="button"]:not(.sell) {
+  flex: 0 0 auto;
+  border: 1px solid #41586c;
+}
+.ledger-foot button {
+  padding: 4px 9px;
+  min-width: 44px;
+}
+@media (max-width: 740px) {
+  .ledger-dialog {
+    border-radius: 18px 18px 0 0;
+    margin-top: min(9dvh, max(0px, var(--visible-height) - 670px));
+    height: min(
+      var(--visible-height),
+      max(670px, var(--visible-height) - 9dvh)
+    );
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+    width: 100%;
+  }
+  .ledger-fields label {
+    font-size: 13px;
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  }
+  .ledger-foot button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 500px) {
+  .ledger-head .switch {
+    margin: 2px 0;
+  }
+  .ledger-head h2 {
+    font-size: 16px;
+  }
+  .ledger-foot {
+    padding-top: 5px;
+  }
+}
+.operations-head .switch {
+  min-width: min(100%, 285px);
+}
+.portfolio .headings button {
+  justify-content: start;
+  font-size: 12px;
+}
+.instrument button {
+  min-width: 44px;
+}
+@media (max-width: 480px) {
+  .instrument button:last-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .instrument button:last-child svg {
+    width: 20px;
+  }
+}
+summary span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+summary svg {
+  flex-shrink: 0;
+}
+.strip-buttons,
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pick {
+  border: var(--line);
+  font-size: 14px;
+  justify-content: center;
+}
+.strip-buttons .ledger-actions button {
+  min-width: 110px;
+}
+.metrics div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.metrics div:last-child strong.loss {
+  color: #ff8194;
+}
+.metrics div:last-child strong:not(.loss, .gain) {
+  color: white;
+}
+.trade-markers,
+.trade-picker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.trade-picker {
+  z-index: 4;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+@media (max-width: 940px) {
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .strip-buttons .ledger-actions {
+    flex: 1;
+  }
+  .strip-buttons .ledger-actions button {
+    min-width: 0;
+  }
+}
+@media (max-width: 740px) {
+  .metrics strong {
+    font-size: 16px;
+  }
+  .strip-buttons,
+  .strip-buttons .ledger-actions {
+    gap: 5px;
+  }
+  .strip-buttons button {
+    font-size: 13px;
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .strip-buttons svg {
+    width: 16px;
+  }
+  .chart:has(details[open]) .canvas-wrap {
+    min-height: 180px;
+  }
+  .chart:has(details[open]) {
+    gap: 5px;
+  }
+  .chart:has(details[open]) figure {
+    gap: 4px;
+  }
+}
+
+.trade-markers [role="button"] {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+summary small {
+  display: block;
+  white-space: normal;
+  color: var(--muted);
+  font-size: 11px;
+}

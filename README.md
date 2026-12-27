@@ -1,6 +1,6 @@
-# ChartHub · PR 3 — Drawing
+# ChartHub · PR 4 — Ledger
 
-Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Portafoglio resta una schermata vuota. Le annotazioni sono personali e locali. Nessun ordine, simulazione o account.
+Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Nessun ordine, simulazione o account.
 
 ## Avvio locale
 
@@ -18,6 +18,24 @@ Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kr
 - Selezionare 1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W o 1M. Su schermi piccoli il selettore a destra apre l'elenco completo. In Impostazioni scegliere da uno a cinque intervalli rapidi e il fuso (Europa/Roma o UTC).
 - Trascinare per scorrere, usare la rotella o due dita per lo zoom, passare il mouse o tenere premuto per ispezionare data e OHLC. A e C indicano apertura e chiusura. La variazione in alto è rispetto all'apertura della candela più recente nell'intervallo scelto.
 - Volume (BTC), griglia e scala logaritmica sono indipendenti. Reset ripristina la finestra più recente e l'autoscala. Intervallo, stato del riepilogo e opzioni di visualizzazione restano nel localStorage dell'origine, se disponibile.
+
+## Portafoglio e operazioni
+
+- **BTC diretto** ha due registri separati, USD ed EUR. **Nuovo ETP** (il pulsante + su schermi stretti) crea un titolo in EUR o USD con nome e ISIN/ticker facoltativo. Selezionare lo strumento nell'elenco. La matita modifica il titolo. Valuta ed eliminazione sono bloccate finché esistono operazioni o una quotazione.
+- Per una posizione preesistente usare **Saldo iniziale** con data, quantità e costo residuo totale già comprensivo di commissioni. È una voce distinta, unica e precedente agli altri movimenti dello strumento. Non genera un BUY.
+- Con **Acquisto** o **Vendita** inserire l'eseguito nella valuta dello strumento. Convertire prima eventuali commissioni in un'altra valuta. Inserire quantità e prezzi con massimo 8 decimali, punto o virgola, senza separatori delle migliaia. Controllare lordo, commissioni e netto prima di confermare. Si possono registrare riferimenti BTC/USD, cambio storico USD per EUR e note.
+- Nel riepilogo del **Grafico**, **Dal grafico** permette di toccare una candela all'altezza desiderata. L'apertura della barra dà l'istante iniziale. Il prezzo selezionato serve da riferimento modificabile. La chiusura è mostrata a parte e il prezzo eseguito va sempre inserito. I pulsanti Acquisto e Vendita consentono anche la registrazione manuale a mercato irraggiungibile.
+- I triangoli BUY e SELL seguono istante UTC e riferimento BTC/USD di ogni movimento, anche dopo zoom o cambio di intervallo. Per BTC in USD, in assenza di riferimento esplicito, vale il prezzo eseguito. Per gli altri strumenti, senza riferimento non appare il marcatore. Toccare il marcatore per modificare l’operazione associata. Le voci fuori campo restano in cronologia. In caso di affollamento si dà priorità alle frecce e si omettono le etichette senza spazio.
+- **Operazioni** mostra la cronologia dello strumento selezionato. Filtrare per lato, toccare **Data** per invertire l'ordine o aprire una riga per modificare o eliminare con conferma. La data segue Roma o UTC secondo le impostazioni. Per un'ora ambigua al ritorno all'ora solare usare UTC.
+- La valutazione BTC in USD usa l'ultimo dato Kraken con stato e orario. Per ETP e BTC in EUR salvare una **Quotazione manuale** con data e ora. Si conserva l'ultimo prezzo inserito, aggiornabile o eliminabile. In mancanza di prezzo, valore e P/L non realizzato restano indisponibili.
+
+### Calcoli e salvataggio
+
+Il costo medio ponderato mobile è contabile, senza finalità fiscali. Ogni acquisto aumenta il costo di quantità × prezzo più commissioni. Ogni vendita scarica il costo medio precedente per le unità cedute. Il ricavo al netto delle commissioni meno il costo scaricato incrementa il P/L realizzato. La chiusura azzera esattamente il capitale residuo. Il rendimento residuo rapporta il P/L non realizzato al capitale residuo. Per BTC in EUR il PMC storico in USD richiede i cambi degli acquisti e dell'eventuale saldo ancora in carico.
+
+I valori immessi restano stringhe decimali. Il replay con decimal.js (80 cifre significative) ordina per istante UTC e sequenza stabile e arrotonda a fini di visualizzazione. Anche una correzione retroattiva viene rifiutata se causerebbe una vendita allo scoperto in qualsiasi momento. Nessuna somma fra strumenti o valute differenti.
+
+IndexedDB `charthub-ledger`, versione 1, memorizza strumenti, operazioni e quotazioni in una transazione unica con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti. Backup, sincronizzazione, PMC equivalente ETP e simulatore sono fuori ambito.
 
 ## Disegni sul grafico BTC/USD
 
@@ -72,6 +90,15 @@ Nella prova Chromium dalla preview locale il proxy cloud ha rifiutato il tunnel 
 3. Provare pan, zoom, rotazione, scala logaritmica, cambio intervallo e ricarica. Confrontare in Elenco gli stessi prezzi e orari. Su iPhone/iPad provare il pinch in navigazione e la selezione con un dito.
 
 [Catture di grafico ed editor](docs/screenshots/drawing/) con dati simulati in Chromium. Per rigenerare solo queste immagini dopo la build usare `SCREENSHOTS=1 npm run smoke -- drawing`. Restano da verificare Safari e dispositivi Apple fisici, oltre alla connettività Kraken indicata sopra.
+
+### Verifica Ledger
+
+Eseguire `npm run verify` e poi `npm run smoke` per l'intera suite. Per rigenerare solo le [catture del Ledger](docs/screenshots/ledger/) con dati simulati usare `SCREENSHOTS=1 npm run smoke -- ledger` dopo la build.
+
+1. Creare un ETP in EUR e acquistare 10 quote a 6 e 10 a 7. Vendere 5 a 8. Applicare €1 di commissione a ogni movimento. Attesi 15 quote, €99 di capitale residuo, PMC €6,60 e +€6 realizzati. Inserire una quotazione di €8 e verificare valore €120 e +€21 (+21,21%) non realizzati.
+2. Provare una vendita di 16 quote, poi modificare una vendita portandola a 15 quote e provare a eliminare il primo acquisto. Il rifiuto deve conservare l'archivio. Ricaricare e verificare anche la separazione fra BTC ed ETP.
+3. Da Grafico scegliere un punto, confrontare riferimento e chiusura, salvare e controllare il marcatore. Modificare la riga, poi eliminarla e verificare il grafico.
+4. Su Safari iPhone scorrere fino ai pulsanti in Grafico e Portafoglio e verificare la distanza dalla navigazione. Su iPad aprire il modulo, dare il focus alla nota e scorrere con tastiera aperta. Cambiare più volte Acquisto/Vendita e verificare conferma e annullamento anche dopo rotazione. Playwright usa Chromium con touch e riduzione dell'altezza disponibile. Safari, la tastiera iOS e le aree sicure su dispositivi fisici restano da verificare.
 
 ## Attribuzioni
 

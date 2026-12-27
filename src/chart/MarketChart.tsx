@@ -16,7 +16,9 @@ import {
   isCurrent,
   type Candle,
 } from "../market/kraken";
-import { watchMarket, type Market } from "../market/feed";
+import { Markers } from "../ledger/Markers";
+import { ChartPortfolio } from "../ledger/ChartPortfolio";
+import type { Account } from "../ledger/useLedger";
 import { dates, formatPrice, mountChart } from "./engine";
 import { Toolbar, HistoryButtons } from "../drawing/Toolbar";
 import { Layer } from "../drawing/Layer";
@@ -77,11 +79,24 @@ export function MarketChart({
   options,
   change,
   library,
-}: ChartProps & { library: Library }) {
+  account,
+  retry,
+}: ChartProps & { library: Library; account: Account; retry: () => void }) {
   const ui = useDrawings(library);
+  const market = account.market;
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (!picking) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPicking(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [picking]);
+  useEffect(() => {
+    if (ui.mode || ui.editor || !options.expanded) setPicking(false);
+  }, [ui.mode, ui.editor, options.expanded]);
   const { period, zone } = options;
-  const [market, setMarket] = useState<Market>({ status: "Connessione" });
-  const [attempt, retry] = useState(0);
   const [cursor, inspect] = useState<Candle>();
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof mountChart> | null>(null);
@@ -114,7 +129,6 @@ export function MarketChart({
       i > 0 && bar.time - list[i - 1]!.time !== intervals[period] * 60,
   );
 
-  useEffect(() => watchMarket(period, setMarket), [period, attempt]);
   useLayoutEffect(() => {
     const chart = mountChart(host.current!, period, zone, inspect);
     engine.current = chart;
@@ -127,7 +141,7 @@ export function MarketChart({
   useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
 
   return (
-    <>
+    <section className="chart" aria-label="Grafico">
       <div className="market-top">
         <h1 title="Ultimo prezzo BTC/USD">
           {last ? "$" + formatPrice(last.close) : "BTC/USD"}
@@ -166,7 +180,7 @@ export function MarketChart({
         {market.cacheError && <span>Cache non disponibile</span>}
         {market.historyError && <span>Storico Kraken non disponibile</span>}
         {(status === "Errore" || status === "In ritardo") && (
-          <button className="retry" onClick={() => retry((n) => n + 1)}>
+          <button className="retry" onClick={retry}>
             <RefreshCw />
             Riprova
           </button>
@@ -187,6 +201,27 @@ export function MarketChart({
         )}
         <div className="canvas-wrap">
           <div className="canvas" ref={host} />
+          <Markers
+            engine={engine}
+            zone={zone}
+            bars={bars}
+            trades={account.book.trades}
+            instruments={account.book.instruments}
+            edit={
+              picking || ui.mode
+                ? undefined
+                : (trade) =>
+                    account.open({ kind: "trade", type: trade.type, trade })
+            }
+            pick={
+              picking
+                ? (point) => {
+                    setPicking(false);
+                    account.open({ kind: "trade", type: "BUY", point });
+                  }
+                : undefined
+            }
+          />
           <Layer engine={engine} ui={ui} zone={zone} />
           {!bars.length && (
             <div className="empty">
@@ -265,6 +300,22 @@ export function MarketChart({
           <HistoryButtons ui={ui} />
         </div>
       </div>
-    </>
+      <ChartPortfolio
+        account={account}
+        options={options}
+        change={change}
+        picking={picking}
+        canPick={!!bars.length}
+        togglePick={() => {
+          ui.cancel();
+          setPicking(!picking);
+        }}
+        start={(type) => {
+          ui.cancel();
+          setPicking(false);
+          account.open({ kind: "trade", type });
+        }}
+      />
+    </section>
   );
 }

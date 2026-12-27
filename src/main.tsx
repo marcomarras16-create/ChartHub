@@ -10,9 +10,6 @@ import {
   ChartNoAxesCombined,
   Wallet,
   Settings,
-  ChevronDown,
-  Calculator,
-  List,
   Database,
   SlidersHorizontal,
   Bitcoin,
@@ -27,61 +24,20 @@ import {
   type Options,
 } from "./chart/options";
 import { periods } from "./market/kraken";
-import { useBook, type Library } from "./drawing/useBook";
+import { useBook } from "./drawing/useBook";
 import "./style.css";
 import "./drawing/drawing.css";
+import "./ledger/ledger.css";
+import { Portfolio } from "./ledger/Portfolio";
+import { LedgerEditor } from "./ledger/Editor";
+import { useLedger } from "./ledger/useLedger";
+import { watchMarket, type Market } from "./market/feed";
 
 const navigation = {
   grafico: [ChartNoAxesCombined, "Grafico"],
   portafoglio: [Wallet, "Portafoglio"],
   impostazioni: [Settings, "Impostazioni"],
 } as const;
-function Metrics() {
-  return (
-    <div className="metrics">
-      {["PMC BTC", "Valore posizione", "P/L"].map((label) => (
-        <div key={label}>
-          {label}
-          <strong>—</strong>
-        </div>
-      ))}
-    </div>
-  );
-}
-function Chart({
-  options,
-  change,
-  library,
-}: ChartProps & { library: Library }) {
-  return (
-    <section className="chart" aria-label="Grafico">
-      <MarketChart
-        library={library}
-        key={options.period}
-        options={options}
-        change={change}
-      />
-      <details open={options.expanded}>
-        <summary
-          onClick={(event) => {
-            // Il toggle nativo è asincrono: conservare l'altezza del grafico anche con reload immediato.
-            event.preventDefault();
-            change({ expanded: !options.expanded });
-          }}
-        >
-          <Wallet />
-          Portafoglio
-          <ChevronDown />
-        </summary>
-        <div className="strip">
-          <Metrics />
-          <a href="#portafoglio">Apri portafoglio</a>
-        </div>
-      </details>
-    </section>
-  );
-}
-
 function Panel({
   icon: Icon,
   title,
@@ -99,25 +55,6 @@ function Panel({
       </h2>
       {children}
     </section>
-  );
-}
-function Portfolio() {
-  return (
-    <div className="columns">
-      <Panel icon={Wallet} title="Riepilogo">
-        <Metrics />
-        <p>Nessuna posizione registrata.</p>
-      </Panel>
-      <Panel icon={Calculator} title="Simula acquisto">
-        <p>Simulatore non disponibile in questa anteprima.</p>
-        <div className="row">
-          PMC BTC stimato<strong>—</strong>
-        </div>
-      </Panel>
-      <Panel icon={List} title="Operazioni">
-        <p>Nessuna operazione da mostrare.</p>
-      </Panel>
-    </div>
   );
 }
 function Preferences({ options, change }: ChartProps) {
@@ -172,8 +109,9 @@ function Preferences({ options, change }: ChartProps) {
           mesi si usano i giorni UTC disponibili.
         </p>
         <p>
-          Il browser può eliminare la cache. Nessun dato di portafoglio viene
-          registrato.
+          Il portafoglio è salvato separatamente in questo browser. Cancellare i
+          dati del sito elimina anche operazioni, strumenti e quotazioni
+          manuali.
         </p>
       </Panel>
     </div>
@@ -187,6 +125,21 @@ function App() {
   }
   useLayoutEffect(() => storeOptions(options), [options]);
   const [page, setPage] = useState(() => route(location.hash));
+  const [feed, setFeed] = useState<{
+    period: Options["period"];
+    market: Market;
+  }>();
+  const [attempt, retry] = useState(0);
+  const period = options.period;
+  const enabled = page !== "impostazioni";
+  useEffect(() => {
+    if (enabled)
+      return watchMarket(period, (market) => setFeed({ period, market }));
+  }, [period, attempt, enabled]);
+  const account = useLedger(
+    feed?.period === period ? feed.market : { status: "Connessione" },
+    options.zone,
+  );
   useEffect(() => {
     function navigate() {
       setPage(route(location.hash));
@@ -222,20 +175,28 @@ function App() {
           })}
         </nav>
       </header>
-      <main>
+      <main key={page}>
         {page !== "grafico" && (
           <div className="heading">
             <h1>{navigation[page][1]}</h1>
           </div>
         )}
         {page === "grafico" ? (
-          <Chart library={library} options={options} change={change} />
+          <MarketChart
+            key={options.period}
+            account={account}
+            retry={() => retry((n) => n + 1)}
+            library={library}
+            options={options}
+            change={change}
+          />
         ) : page === "portafoglio" ? (
-          <Portfolio />
+          <Portfolio account={account} />
         ) : (
           <Preferences options={options} change={change} />
         )}
       </main>
+      <LedgerEditor account={account} />
     </>
   );
 }
