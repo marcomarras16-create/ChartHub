@@ -28,6 +28,8 @@ import { useBook } from "./drawing/useBook";
 import "./style.css";
 import "./drawing/drawing.css";
 import "./ledger/ledger.css";
+import "./simulation/simulation.css";
+import { useSimulation } from "./simulation/useSimulation";
 import { Portfolio } from "./ledger/Portfolio";
 import { LedgerEditor } from "./ledger/Editor";
 import { useLedger } from "./ledger/useLedger";
@@ -140,6 +142,7 @@ function App() {
     feed?.period === period ? feed.market : { status: "Connessione" },
     options.zone,
   );
+  const simulation = useSimulation(account.instrument, account.position);
   useEffect(() => {
     function navigate() {
       setPage(route(location.hash));
@@ -191,7 +194,13 @@ function App() {
             change={change}
           />
         ) : page === "portafoglio" ? (
-          <Portfolio account={account} />
+          <Portfolio
+            account={account}
+            simulation={simulation}
+            show={() => {
+              location.hash = "grafico";
+            }}
+          />
         ) : (
           <Preferences options={options} change={change} />
         )}
