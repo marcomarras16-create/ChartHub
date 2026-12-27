@@ -11,8 +11,6 @@ import {
   Wallet,
   Settings,
   ChevronDown,
-  Calculator,
-  List,
   Database,
   SlidersHorizontal,
   Bitcoin,
@@ -30,6 +28,11 @@ import { periods } from "./market/kraken";
 import { useBook, type Library } from "./drawing/useBook";
 import "./style.css";
 import "./drawing/drawing.css";
+import "./ledger/ledger.css";
+import { Portfolio } from "./ledger/Portfolio";
+import { LedgerEditor } from "./ledger/Editor";
+import { useLedger, type Account } from "./ledger/useLedger";
+import { watchMarket, type Market } from "./market/feed";
 
 const navigation = {
   grafico: [ChartNoAxesCombined, "Grafico"],
@@ -52,11 +55,15 @@ function Chart({
   options,
   change,
   library,
-}: ChartProps & { library: Library }) {
+  account,
+  retry,
+}: ChartProps & { library: Library; account: Account; retry: () => void }) {
   return (
     <section className="chart" aria-label="Grafico">
       <MarketChart
         library={library}
+        market={account.market}
+        retry={retry}
         key={options.period}
         options={options}
         change={change}
@@ -99,25 +106,6 @@ function Panel({
       </h2>
       {children}
     </section>
-  );
-}
-function Portfolio() {
-  return (
-    <div className="columns">
-      <Panel icon={Wallet} title="Riepilogo">
-        <Metrics />
-        <p>Nessuna posizione registrata.</p>
-      </Panel>
-      <Panel icon={Calculator} title="Simula acquisto">
-        <p>Simulatore non disponibile in questa anteprima.</p>
-        <div className="row">
-          PMC BTC stimato<strong>—</strong>
-        </div>
-      </Panel>
-      <Panel icon={List} title="Operazioni">
-        <p>Nessuna operazione da mostrare.</p>
-      </Panel>
-    </div>
   );
 }
 function Preferences({ options, change }: ChartProps) {
@@ -172,8 +160,9 @@ function Preferences({ options, change }: ChartProps) {
           mesi si usano i giorni UTC disponibili.
         </p>
         <p>
-          Il browser può eliminare la cache. Nessun dato di portafoglio viene
-          registrato.
+          Il portafoglio è salvato separatamente in questo browser. Cancellare i
+          dati del sito elimina anche operazioni, strumenti e quotazioni
+          manuali.
         </p>
       </Panel>
     </div>
@@ -187,6 +176,21 @@ function App() {
   }
   useLayoutEffect(() => storeOptions(options), [options]);
   const [page, setPage] = useState(() => route(location.hash));
+  const [feed, setFeed] = useState<{
+    period: Options["period"];
+    market: Market;
+  }>();
+  const [attempt, retry] = useState(0);
+  const period = options.period;
+  const enabled = page !== "impostazioni";
+  useEffect(() => {
+    if (enabled)
+      return watchMarket(period, (market) => setFeed({ period, market }));
+  }, [period, attempt, enabled]);
+  const account = useLedger(
+    feed?.period === period ? feed.market : { status: "Connessione" },
+    options.zone,
+  );
   useEffect(() => {
     function navigate() {
       setPage(route(location.hash));
@@ -229,13 +233,20 @@ function App() {
           </div>
         )}
         {page === "grafico" ? (
-          <Chart library={library} options={options} change={change} />
+          <Chart
+            account={account}
+            retry={() => retry((n) => n + 1)}
+            library={library}
+            options={options}
+            change={change}
+          />
         ) : page === "portafoglio" ? (
-          <Portfolio />
+          <Portfolio account={account} />
         ) : (
           <Preferences options={options} change={change} />
         )}
       </main>
+      <LedgerEditor account={account} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChartColumn,
   Grid2x2,
@@ -16,7 +16,7 @@ import {
   isCurrent,
   type Candle,
 } from "../market/kraken";
-import { watchMarket, type Market } from "../market/feed";
+import { type Market } from "../market/feed";
 import { dates, formatPrice, mountChart } from "./engine";
 import { Toolbar, HistoryButtons } from "../drawing/Toolbar";
 import { Layer } from "../drawing/Layer";
@@ -77,11 +77,11 @@ export function MarketChart({
   options,
   change,
   library,
-}: ChartProps & { library: Library }) {
+  market,
+  retry,
+}: ChartProps & { library: Library; market: Market; retry: () => void }) {
   const ui = useDrawings(library);
   const { period, zone } = options;
-  const [market, setMarket] = useState<Market>({ status: "Connessione" });
-  const [attempt, retry] = useState(0);
   const [cursor, inspect] = useState<Candle>();
   const host = useRef<HTMLDivElement>(null);
   const engine = useRef<ReturnType<typeof mountChart> | null>(null);
@@ -114,7 +114,6 @@ export function MarketChart({
       i > 0 && bar.time - list[i - 1]!.time !== intervals[period] * 60,
   );
 
-  useEffect(() => watchMarket(period, setMarket), [period, attempt]);
   useLayoutEffect(() => {
     const chart = mountChart(host.current!, period, zone, inspect);
     engine.current = chart;
@@ -166,7 +165,7 @@ export function MarketChart({
         {market.cacheError && <span>Cache non disponibile</span>}
         {market.historyError && <span>Storico Kraken non disponibile</span>}
         {(status === "Errore" || status === "In ritardo") && (
-          <button className="retry" onClick={() => retry((n) => n + 1)}>
+          <button className="retry" onClick={retry}>
             <RefreshCw />
             Riprova
           </button>

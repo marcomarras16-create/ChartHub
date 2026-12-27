@@ -59,7 +59,7 @@ export function useDrawings(library: Library) {
   }
   useEffect(() => {
     function keydown(event: KeyboardEvent) {
-      if (editor) return;
+      if (editor || document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") cancel();
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
