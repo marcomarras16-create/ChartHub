@@ -8,8 +8,13 @@ import {
   createChart,
   type UTCTimestamp,
   type Time,
+  type Logical,
+  type ISeriesPrimitive,
+  type ISeriesPrimitiveAxisView,
 } from "lightweight-charts";
 import { intervals, type Candle } from "../market/kraken";
+import { timeline, anchorAt, type View } from "../drawing/projection";
+import type { Drawing } from "../drawing/model";
 import type { Options } from "./options";
 
 const upColor = "#00e5b7",
@@ -17,6 +22,10 @@ const upColor = "#00e5b7",
 const price = new Intl.NumberFormat("it-IT", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+});
+const levelPrice = new Intl.NumberFormat("it-IT", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 8,
 });
 export function formatPrice(value: number) {
   return price.format(value);
@@ -121,6 +130,54 @@ export function mountChart(
         : undefined,
     );
   });
+
+  // La primitiva notifica anche le modifiche della scala verticale e dell'autoscala.
+  let notify: (() => void) | undefined;
+  let frame = 0;
+  let labels: ISeriesPrimitiveAxisView[] = [];
+  let invalidate: (() => void) | undefined;
+  const primitive: ISeriesPrimitive = {
+    attached({ requestUpdate }) {
+      invalidate = requestUpdate;
+    },
+    updateAllViews() {
+      if (notify && !frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          notify?.();
+        });
+    },
+    priceAxisViews: () => labels,
+  };
+  candles.attachPrimitive(primitive);
+
+  function view(): View | null {
+    const scale = chart.timeScale();
+    const origin = scale.logicalToCoordinate(0 as Logical);
+    const next = scale.logicalToCoordinate(1 as Logical);
+    if (!data.length || origin === null || next === null || next <= origin)
+      return null;
+    const { width, height } = chart.paneSize();
+    const spacing = next - origin;
+    const axis = timeline(data, period);
+    return {
+      width,
+      height,
+      project(a) {
+        const x = origin + axis.index(Date.parse(a.timeUtc) / 1000) * spacing;
+        const y = candles.priceToCoordinate(Number(a.priceUsd)) ?? NaN;
+        return { x, y };
+      },
+      anchor({ x, y }, snap = false) {
+        const index = (x - origin) / spacing;
+        const i = Math.floor(index);
+        const time = snap
+          ? axis.time(Math.round(index))
+          : axis.time(i) + (index - i) * (axis.time(i + 1) - axis.time(i));
+        return anchorAt(time, candles.coordinateToPrice(y));
+      },
+    };
+  }
   function reset() {
     candles.priceScale().setAutoScale(true);
     chart.timeScale().resetTimeScale();
@@ -135,7 +192,41 @@ export function mountChart(
   }
   return {
     reset,
-    remove: () => chart.remove(),
+    view,
+    onView(callback: () => void) {
+      notify = callback;
+      callback();
+      return () => {
+        notify = undefined;
+      };
+    },
+    setLabels(items: Drawing[]) {
+      labels = items
+        .filter((d) => d.type === "level" && d.style.showPrice)
+        .map((d) => {
+          const price = Number(d.anchors[0]!.priceUsd);
+          const coordinate = () => candles.priceToCoordinate(price) ?? -1;
+          const color = d.style.color;
+          const brightness =
+            0.299 * parseInt(color.slice(1, 3), 16) +
+            0.587 * parseInt(color.slice(3, 5), 16) +
+            0.114 * parseInt(color.slice(5, 7), 16);
+          return {
+            coordinate,
+            text: () => levelPrice.format(price),
+            backColor: () => color,
+            textColor: () => (brightness > 135 ? "#060f18" : "#ffffff"),
+            visible: () =>
+              coordinate() >= 0 && coordinate() <= chart.paneSize().height,
+          };
+        });
+      invalidate?.();
+    },
+    remove() {
+      notify = undefined;
+      cancelAnimationFrame(frame);
+      chart.remove();
+    },
     configure({ log, grid, volume }: Options) {
       const lines = { visible: grid, color: "#142634" };
       chart.applyOptions({ grid: { vertLines: lines, horzLines: lines } });

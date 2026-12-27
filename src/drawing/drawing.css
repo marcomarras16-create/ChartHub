@@ -1,0 +1,344 @@
+.draw-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.draw-layer.drawing-active {
+  pointer-events: all;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.drawing-active [data-id] {
+  cursor: grab;
+}
+.drawing-active [data-handle] {
+  cursor: move;
+}
+.drawing-hint {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  background: #102333ed;
+  border: 1px solid #386581;
+  color: #bce6ff;
+  z-index: 3;
+  font-size: 12px;
+  border-radius: 20px;
+  padding: 5px 12px;
+}
+.drawing-tag {
+  background: #08131ef5;
+  border: 1px solid;
+  border-radius: 7px;
+  text-align: center;
+  padding: 3px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 19px;
+  color: #f5fbff;
+}
+.drawing-error,
+.drawing-dialog [role="alert"] {
+  color: #ff95a6;
+}
+.chart-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+}
+.chart-actions .tools {
+  gap: 1px;
+  padding: 4px;
+}
+.chart-actions .tools button {
+  min-width: 52px;
+  padding: 0 10px;
+  font-size: 12px;
+  gap: 4px;
+}
+.chart-actions .draw-tools button {
+  flex-direction: column;
+  min-width: 65px;
+}
+.chart-actions .tools button + button {
+  border-left: 1px solid #1f3240;
+  border-radius: 6px;
+}
+.chart-actions .tools button:disabled {
+  opacity: 0.55;
+}
+.draw-tools span {
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--mint);
+}
+.draw-tools button {
+  flex: 1;
+}
+@media (max-width: 1020px) {
+  .chart-actions .tools button {
+    min-width: 47px;
+    font-size: 11px;
+    padding: 0 6px;
+    flex-direction: column;
+  }
+  .chart-actions .draw-tools button {
+    min-width: 54px;
+  }
+}
+@media (max-width: 740px) {
+  .chart-actions {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .chart-actions .tools {
+    padding: 3px;
+  }
+  .chart-actions .tools button {
+    min-width: 0;
+    padding: 0;
+    font-size: clamp(10px, 2.8vw, 12px);
+    gap: 3px;
+  }
+  .chart-actions .view-tools button[title] {
+    flex: 0 0 44px;
+  }
+  .draw-tools span {
+    flex: 2;
+  }
+}
+.drawing-dialog {
+  color: inherit;
+  background: #0b1824;
+  border: 1px solid #334b60;
+  border-radius: 18px 0 0 18px;
+  width: min(415px, 100%);
+  max-width: 100%;
+  margin: auto 0 auto auto;
+  padding: 0 18px calc(10px + env(safe-area-inset-bottom));
+  max-height: 92dvh;
+  padding-right: max(18px, env(safe-area-inset-right));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.drawing-dialog::backdrop {
+  background: #01081066;
+}
+.drawing-dialog button,
+.drawing-dialog .field,
+.dialog-header,
+.dialog-actions,
+.segments,
+.swatches,
+.drawing-entry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.drawing-dialog button {
+  justify-content: center;
+  font-size: 14px;
+}
+.dialog-header,
+.dialog-actions {
+  position: sticky;
+  background: #0b1824;
+  z-index: 1;
+}
+.dialog-header {
+  top: 0;
+  justify-content: space-between;
+  border-bottom: var(--line);
+}
+.dialog-header h2 {
+  border: 0;
+  margin: 0;
+  padding: 12px 0;
+}
+.dialog-header button {
+  width: 44px;
+}
+.dialog-actions {
+  bottom: 0;
+  padding: 10px 0;
+}
+.dialog-actions button {
+  flex: 1;
+  border: var(--line);
+  font-weight: 600;
+}
+.dialog-actions .save {
+  background: var(--mint);
+  color: var(--bg);
+}
+.dialog-actions .delete {
+  color: #ff8292;
+  border-color: #bc4356;
+}
+.drawing-dialog fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.drawing-dialog .field {
+  font-size: 14px;
+  min-height: 51px;
+  justify-content: space-between;
+  border-bottom: var(--line);
+  flex-wrap: wrap;
+}
+.drawing-dialog input,
+.drawing-dialog textarea {
+  background: #08141f;
+  border: 1px solid #395268;
+  border-radius: 8px;
+  min-height: 44px;
+  color: white;
+  font: inherit;
+  font-size: 16px;
+  min-width: 0;
+  padding: 5px 8px;
+  max-width: 100%;
+  accent-color: var(--mint);
+}
+.drawing-dialog [aria-invalid="true"] {
+  border-color: var(--red);
+}
+.drawing-dialog input[inputmode="decimal"] {
+  width: 55%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.drawing-dialog input[type="checkbox"] {
+  width: 22px;
+  margin: 0 4px;
+  cursor: pointer;
+}
+.drawing-dialog textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  resize: vertical;
+}
+.drawing-dialog .stack {
+  display: block;
+  margin: 10px 0;
+}
+.drawing-dialog small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.drawing-dialog .result {
+  color: #92cfff;
+  overflow-wrap: anywhere;
+}
+.swatches,
+.segments {
+  gap: 3px;
+}
+.drawing-dialog .swatches button {
+  padding: 0;
+  min-width: 40px;
+  background: none;
+}
+.swatches i,
+.drawing-entry i {
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+.swatches button[aria-pressed="true"] i {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.swatches input[type="color"] {
+  width: 39px;
+  border: none;
+  padding: 3px;
+  cursor: pointer;
+}
+.segments {
+  padding: 5px 0;
+  flex-wrap: wrap;
+}
+.drawing-dialog .segments button {
+  flex: 1;
+  border: var(--line);
+  flex-direction: column;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.segments i {
+  width: 90%;
+  border-top-width: 2px;
+}
+.segments button[aria-pressed="true"]:has(i) {
+  border-color: var(--mint);
+  color: white;
+  background: #132d38;
+}
+.drawing-entry {
+  border-bottom: var(--line);
+  padding: 6px 0;
+}
+.drawing-entry button {
+  min-width: 44px;
+}
+.drawing-entry button:first-child {
+  justify-content: start;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.drawing-entry span {
+  flex-basis: 100%;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.drawing-entry i {
+  width: 12px;
+  height: 12px;
+}
+.visibility {
+  margin: 8px 0;
+  border: var(--line);
+  width: 100%;
+  color: var(--mint);
+}
+@media (max-width: 740px) {
+  .drawing-dialog {
+    margin: auto 0 0;
+    width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding-inline: max(12px, env(safe-area-inset-left))
+      max(12px, env(safe-area-inset-right));
+    max-height: 82dvh;
+  }
+  .drawing-dialog .field {
+    font-size: 13px;
+  }
+  .drawing-dialog input[type="datetime-local"] {
+    max-width: 72%;
+    font-size: 16px;
+  }
+  .drawing-dialog .segments button {
+    padding-inline: 6px;
+  }
+}
