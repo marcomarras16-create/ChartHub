@@ -12,6 +12,7 @@ type Props = {
   bars: Candle[];
   trades: Trade[];
   instruments: Instrument[];
+  edit?: (trade: Trade) => void;
   pick?: (point: ChartPoint) => void;
 };
 export function Markers({
@@ -21,6 +22,7 @@ export function Markers({
   trades,
   instruments,
   pick,
+  edit,
 }: Props) {
   const [view, setView] = useState<View | null>(null);
   useEffect(() => {
@@ -71,6 +73,15 @@ export function Markers({
               key={t.id}
               data-trade={t.id}
               aria-label={label}
+              role={edit ? "button" : undefined}
+              tabIndex={edit ? 0 : undefined}
+              onClick={() => edit?.(t)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  edit?.(t);
+                }
+              }}
               fill={buy ? "#00efb0" : "#ff4763"}
             >
               <title>{label}</title>

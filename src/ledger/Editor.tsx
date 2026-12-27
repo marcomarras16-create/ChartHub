@@ -1,3 +1,4 @@
+import { newId } from "../uuid";
 import { useState } from "react";
 import { Dialog } from "./Dialog";
 import {
@@ -80,7 +81,7 @@ function InstrumentForm({ account, edit }: Props & { edit?: boolean }) {
       throw new LedgerError("Inserisci il nome dello strumento.");
     const item: Instrument = {
       kind: "ETP",
-      id: edit ? instrument.id : crypto.randomUUID(),
+      id: edit ? instrument.id : newId(),
       displayName: name.trim(),
       ticker: ticker.trim() || undefined,
       currency,
@@ -241,8 +242,12 @@ function TradeForm({
   async function submit() {
     const now = new Date().toISOString();
     const reference = normalize(ref) || undefined;
+    const fromChart =
+      reference === point?.priceUsd ||
+      (reference === trade?.referenceBtcUsdDecimal &&
+        trade?.referenceType === "chart");
     const next: Trade = {
-      id: trade?.id ?? crypto.randomUUID(),
+      id: trade?.id ?? newId(),
       instrumentId: id,
       stableSequence: trade?.stableSequence ?? book.revision + 1,
       occurredAtUtc: validTime(
@@ -256,13 +261,7 @@ function TradeForm({
       note,
       fxUsdPerEurDecimal: normalize(fx) || undefined,
       referenceBtcUsdDecimal: reference,
-      referenceType: reference
-        ? reference === point?.priceUsd ||
-          (reference === trade?.referenceBtcUsdDecimal &&
-            trade?.referenceType === "chart")
-          ? "chart"
-          : "manual"
-        : undefined,
+      referenceType: reference ? (fromChart ? "chart" : "manual") : undefined,
       ...(type === "OPEN"
         ? { type, costDecimal: normalize(price) }
         : {

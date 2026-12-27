@@ -177,8 +177,6 @@ button.buy {
 }
 .headings button {
   padding: 0;
-  justify-content: start;
-  font-size: 12px;
 }
 .trade-note {
   grid-column: 1/-1;
@@ -536,8 +534,6 @@ summary svg {
   .strip-buttons svg {
     width: 16px;
   }
-}
-@media (max-width: 740px) {
   .chart:has(details[open]) .canvas-wrap {
     min-height: 180px;
   }
@@ -547,4 +543,15 @@ summary svg {
   .chart:has(details[open]) figure {
     gap: 4px;
   }
+}
+
+.trade-markers [role="button"] {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+summary small {
+  display: block;
+  white-space: normal;
+  color: var(--muted);
+  font-size: 11px;
 }

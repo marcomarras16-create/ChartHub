@@ -96,6 +96,9 @@ test("ETP, commissioni, filtri, modifica e cancellazione con replay e reload", a
 test("saldo iniziale BTC e doppio invio, blocco delle vendite eccessive", async ({
   page,
 }) => {
+  await page.evaluate(() =>
+    Object.defineProperty(crypto, "randomUUID", { value: undefined }),
+  );
   await button(page, "Saldo iniziale").click();
   await page.getByLabel("Quantità").fill("0,01");
   await page.getByLabel("Costo attribuito").fill("500");
@@ -135,7 +138,11 @@ async function visibleControl(control: Locator) {
 }
 async function capture(page: Page, name: string) {
   const width = page.viewportSize()!.width;
-  if (!process.env.SCREENSHOTS || ![390, 1024, 1440].includes(width)) return;
+  if (
+    (!process.env.LEDGER_SCREENSHOTS && !process.env.SCREENSHOTS) ||
+    ![390, 1024, 1440].includes(width)
+  )
+    return;
   await page.addStyleTag({
     content:
       '.brand::after{content:"TEST · DATI SIMULATI";font:bold 10px system-ui;color:#ffd88c;letter-spacing:0}',
@@ -234,6 +241,15 @@ for (const [width, height] of [
     await expect(page.locator('[data-trade="' + id + '"] text')).toHaveText(
       "SELL",
     );
+    const sell = page.locator('[data-trade="' + id + '"]');
+    await sell.locator("text").tap();
+    await expect(button(form, "Vendita")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await form.getByLabel("Riferimento BTC").fill("64500");
+    await save(page, "Conferma modifiche");
+    await expect(sell).toHaveAttribute("aria-label", /64.500,00/);
     await page.getByRole("link", { name: "Portafoglio" }).click();
     await button(page, "Vendite").click();
     await page.locator("li .trade-row").click();

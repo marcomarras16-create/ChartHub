@@ -1,3 +1,4 @@
+import { newId } from "../uuid";
 import Decimal from "decimal.js";
 
 export const names = {
@@ -35,18 +36,6 @@ export type Book = {
 };
 
 export const palette = ["#00e5a0", "#ff4058", "#439fff", "#ffab24", "#f1f6ff"];
-// Le anteprime HTTP in rete locale possono non esporre randomUUID.
-function drawingId() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 15) | 64;
-  bytes[8] = (bytes[8]! & 63) | 128;
-  return Array.from(
-    bytes,
-    (b, i) =>
-      ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0"),
-  ).join("");
-}
 export function createDrawing(
   type: Tool,
   anchors: Anchor[],
@@ -54,7 +43,7 @@ export function createDrawing(
 ): Drawing {
   const now = new Date().toISOString();
   return {
-    id: drawingId(),
+    id: newId(),
     symbol: "BTC/USD",
     type,
     anchors,

@@ -149,3 +149,38 @@ it("rispetta il fuso, segnala ora saltata o doppia e conserva l'istante su edit"
   expect(utcTime(localTime(original, zone), zone, original)).toBe(original);
   expect(utcTime(localTime(now, "UTC"), "UTC")).toBe(now);
 });
+it("il riferimento del grafico non valuta il titolo né modifica il suo prezzo di carico", () => {
+  const buy = {
+    ...a,
+    referenceBtcUsdDecimal: "62000.25",
+    referenceType: "chart" as const,
+  };
+  const position = replay(etp, [buy]);
+  expect(markerPrice(buy, etp)).toBe("62000.25");
+  expect(position.average?.toFixed()).toBe("6.1");
+  expect(valuation(position).value).toBeUndefined();
+  expect(valuation(position, "5").unrealized?.toFixed()).toBe("-11");
+});
+it("rifiuta quotazioni incompatibili e campi opzionali non validi", () => {
+  const book = { ...initial, instruments: [etp] };
+  const quote = {
+    instrumentId: etp.id,
+    asOfUtc: now,
+    currency: etp.currency,
+    priceDecimal: "8",
+    sourceType: "manual" as const,
+  };
+  expect(() =>
+    validate({ ...book, quotes: [{ ...quote, currency: "USD" }] }),
+  ).toThrow();
+  expect(() =>
+    validate({ ...book, quotes: [{ ...quote, priceDecimal: "0" }] }),
+  ).toThrow();
+  expect(() =>
+    validate({ ...book, quotes: [{ ...quote, asOfUtc: "2024-01-01" }] }),
+  ).toThrow();
+  expect(() =>
+    replay(etp, [{ ...a, referenceBtcUsdDecimal: "-60" }]),
+  ).toThrow();
+  expect(() => replay(etp, [{ ...a, fxUsdPerEurDecimal: "0" }])).toThrow();
+});

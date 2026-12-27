@@ -207,6 +207,12 @@ export function MarketChart({
             bars={bars}
             trades={account.book.trades}
             instruments={account.book.instruments}
+            edit={
+              picking || ui.mode
+                ? undefined
+                : (trade) =>
+                    account.open({ kind: "trade", type: trade.type, trade })
+            }
             pick={
               picking
                 ? (point) => {

@@ -1,3 +1,4 @@
+import { dates } from "../chart/engine";
 import { ChevronDown, Crosshair, Wallet } from "lucide-react";
 import type { ChartProps } from "../chart/options";
 import type { Account } from "./useLedger";
@@ -30,7 +31,17 @@ export function ChartPortfolio({
         }}
       >
         <Wallet />
-        Portafoglio <span>{a.ready && title(a.instrument)}</span>
+        Portafoglio{" "}
+        <span>
+          {a.ready && title(a.instrument)}
+          {a.quote && (
+            <small>
+              Quotazione manuale ·{" "}
+              {dates(a.zone).stamp.format(new Date(a.quote.asOfUtc))}{" "}
+              {a.zone === "UTC" ? "UTC" : "Roma"}
+            </small>
+          )}
+        </span>
         <ChevronDown />
       </summary>
       <div className="strip">
