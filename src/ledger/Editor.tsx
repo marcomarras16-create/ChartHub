@@ -221,6 +221,12 @@ function TradeForm({
   const [ref, setRef] = useState(
     trade?.referenceBtcUsdDecimal ?? point?.priceUsd ?? "",
   );
+  const [verified, setVerified] = useState(false);
+  const fromChart =
+    !!normalize(ref) &&
+    (normalize(ref) === point?.priceUsd ||
+      (normalize(ref) === trade?.referenceBtcUsdDecimal &&
+        trade?.referenceType === "chart"));
   const [fx, setFx] = useState(trade?.fxUsdPerEurDecimal ?? "");
   const [note, setNote] = useState(trade?.note ?? "");
   const currency = i.currency;
@@ -242,10 +248,6 @@ function TradeForm({
   async function submit() {
     const now = new Date().toISOString();
     const reference = normalize(ref) || undefined;
-    const fromChart =
-      reference === point?.priceUsd ||
-      (reference === trade?.referenceBtcUsdDecimal &&
-        trade?.referenceType === "chart");
     const next: Trade = {
       id: trade?.id ?? newId(),
       instrumentId: id,
@@ -261,7 +263,11 @@ function TradeForm({
       note,
       fxUsdPerEurDecimal: normalize(fx) || undefined,
       referenceBtcUsdDecimal: reference,
-      referenceType: reference ? (fromChart ? "chart" : "manual") : undefined,
+      referenceType: reference
+        ? fromChart && !verified
+          ? "chart"
+          : "manual"
+        : undefined,
       ...(type === "OPEN"
         ? { type, costDecimal: normalize(price) }
         : {
@@ -366,7 +372,25 @@ function TradeForm({
       {!opening && (
         <Input label={"Commissioni · " + currency} value={fee} set={setFee} />
       )}
-      <Input label="Riferimento BTC/USD" value={ref} set={setRef} optional />
+      <Input
+        label="Riferimento BTC/USD"
+        value={ref}
+        set={(value) => {
+          setRef(value);
+          setVerified(false);
+        }}
+        optional
+      />
+      {fromChart && type === "BUY" && i.kind === "ETP" && (
+        <label className="verify-btc">
+          <input
+            type="checkbox"
+            checked={verified}
+            onChange={(e) => setVerified(e.target.checked)}
+          />
+          Ho verificato il prezzo BTC/USD per il PMC equivalente
+        </label>
+      )}
       {currency === "EUR" && (
         <Input label="Cambio USD per EUR" value={fx} set={setFx} optional />
       )}

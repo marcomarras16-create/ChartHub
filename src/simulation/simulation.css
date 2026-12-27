@@ -1,0 +1,334 @@
+.portfolio {
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  grid-template-areas: "position sim" "history sim";
+  align-items: start;
+  gap: 16px;
+}
+.portfolio .position {
+  grid-area: position;
+  display: block;
+}
+.operations {
+  grid-area: history;
+}
+.portfolio .simulator {
+  grid-area: sim;
+  padding: clamp(14px, 1.6vw, 24px);
+}
+.portfolio .instrument {
+  margin: 10px 0;
+}
+.portfolio .initial {
+  margin-top: 8px;
+}
+.proxy-value,
+.sim-actions,
+.sim-numbers,
+.comparison > div,
+.constant-choice,
+.sim-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.proxy-value {
+  justify-content: space-between;
+  border-bottom: var(--line);
+  padding: 10px 2px;
+  color: #dfeaf4;
+  font-size: 14px;
+}
+.proxy-value b {
+  color: var(--orange);
+  font-size: clamp(17px, 1.6vw, 22px);
+}
+.proxy-value small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.position:has(.proxy-value) .pmc {
+  color: white;
+}
+.simulator h2 {
+  padding-top: 0;
+  font-size: clamp(18px, 1.6vw, 23px);
+}
+.simulator h2 svg {
+  width: 24px;
+  height: 24px;
+  color: var(--mint);
+}
+.sim-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px 10px;
+}
+.sim-inputs label,
+.sim-output > span {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #e0eaf3;
+}
+.sim-inputs input {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 48px;
+  background: #07131f;
+  border: 1px solid #446077;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 18px;
+  color: white;
+}
+.sim-inputs input::placeholder {
+  color: #92a9ba;
+  font-weight: 400;
+}
+.simulator p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.simulator .sim-warning {
+  color: #ffd08c;
+}
+.constant-choice,
+.ledger-fields .verify-btc {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.constant-choice input,
+.ledger-fields .verify-btc input {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--mint);
+}
+.sim-output {
+  padding: 18px 0;
+  border-block: var(--line);
+  margin-top: 18px;
+}
+.proxy-value b,
+.sim-numbers > *,
+.comparison b {
+  overflow-wrap: anywhere;
+}
+.sim-numbers {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.sim-numbers strong {
+  color: var(--orange);
+  letter-spacing: -0.03em;
+  font-size: clamp(24px, 2.7vw, 38px);
+}
+.sim-numbers b {
+  font-size: clamp(18px, 1.9vw, 28px);
+  border-left: var(--line);
+  padding-left: 12px;
+}
+.comparison {
+  margin-top: 18px;
+  display: grid;
+  gap: 12px;
+}
+.comparison > div {
+  display: grid;
+  grid-template-columns: 65px minmax(20px, 1fr) minmax(100px, max-content);
+  font-size: 13px;
+  color: var(--orange);
+}
+.comparison > div:last-child {
+  color: var(--mint);
+}
+.comparison span {
+  color: white;
+}
+.comparison b {
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 4px 7px;
+  text-align: right;
+  font-size: 14px;
+}
+.gauge {
+  background: #263b4b;
+  height: 3px;
+}
+.gauge i {
+  display: block;
+  position: relative;
+  background: currentColor;
+  height: 100%;
+}
+.gauge i::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 1px solid white;
+}
+.sim-actions {
+  margin-top: 18px;
+}
+.sim-actions button {
+  border: 1px solid #405669;
+  padding: 6px 12px;
+}
+.sim-actions .buy {
+  flex: 1;
+}
+@media (min-width: 741px) {
+  .portfolio .values {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .position .values div:nth-child(n) {
+    border: 0;
+    padding: 11px 9px;
+  }
+  .position .values div:nth-child(n + 4) {
+    border-top: var(--line);
+  }
+  .position .values div:not(:nth-child(3n + 1)) {
+    border-left: var(--line);
+  }
+  .position .values strong {
+    font-size: clamp(16px, 1.6vw, 24px);
+  }
+  .position .values div:nth-child(-n + 2) strong {
+    font-size: clamp(19px, 2vw, 29px);
+  }
+  .position .initial {
+    margin: 0;
+  }
+  .position .ledger-actions {
+    display: inline-flex;
+    width: 100%;
+  }
+  .position:has(.initial) .ledger-actions {
+    width: 66%;
+  }
+  .position .initial {
+    display: inline-flex;
+    width: 32%;
+    margin-left: 2%;
+  }
+}
+@media (min-width: 741px) and (max-width: 970px) {
+  .portfolio {
+    grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .portfolio .panel {
+    padding: 12px;
+  }
+  .portfolio .position button,
+  .portfolio .operations button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .operations-head .switch {
+    width: 100%;
+  }
+  .trade-row .history-ref {
+    display: none;
+  }
+  .portfolio .trade-row {
+    grid-template-columns: 1.2fr 1fr 1fr 18px;
+    font-size: 13px;
+  }
+  .position .ledger-actions svg,
+  .initial svg {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .portfolio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "position" "sim" "history";
+    gap: 12px;
+  }
+  .position .values div {
+    padding: 8px;
+  }
+  .position .quote {
+    min-height: 60px;
+  }
+  .portfolio .simulator {
+    padding: 14px;
+  }
+  .simulator h2 {
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .sim-inputs {
+    gap: 10px;
+  }
+  .sim-inputs label {
+    font-size: 13px;
+  }
+  .sim-output {
+    margin-top: 12px;
+    padding: 12px 0;
+  }
+  .sim-actions,
+  .comparison {
+    margin-top: 12px;
+  }
+  .sim-actions {
+    gap: 8px;
+  }
+  .sim-actions button {
+    padding-inline: 8px;
+  }
+}
+.average-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.overlay-option {
+  cursor: pointer;
+}
+.overlay-option input {
+  appearance: none;
+  margin: 0;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  background: #445767;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.overlay-option input::before {
+  content: "";
+  display: block;
+  height: 20px;
+  width: 20px;
+  background: white;
+  border-radius: 50%;
+}
+.overlay-option input:checked {
+  background: var(--mint);
+}
+.overlay-option input:checked::before {
+  transform: translateX(18px);
+  background: var(--bg);
+}

@@ -16,6 +16,8 @@ import {
   isCurrent,
   type Candle,
 } from "../market/kraken";
+import { AverageLines } from "../simulation/AverageLines";
+import type { Simulation } from "../simulation/useSimulation";
 import { Markers } from "../ledger/Markers";
 import { ChartPortfolio } from "../ledger/ChartPortfolio";
 import type { Account } from "../ledger/useLedger";
@@ -80,8 +82,14 @@ export function MarketChart({
   change,
   library,
   account,
+  simulation,
   retry,
-}: ChartProps & { library: Library; account: Account; retry: () => void }) {
+}: ChartProps & {
+  library: Library;
+  account: Account;
+  simulation: Simulation;
+  retry: () => void;
+}) {
   const ui = useDrawings(library);
   const market = account.market;
   const [picking, setPicking] = useState(false);
@@ -201,11 +209,19 @@ export function MarketChart({
         )}
         <div className="canvas-wrap">
           <div className="canvas" ref={host} />
+          {!!bars.length && (
+            <AverageLines
+              engine={engine}
+              simulation={simulation}
+              etp={account.instrument.kind === "ETP"}
+              options={options}
+            />
+          )}
           <Markers
             engine={engine}
             zone={zone}
             bars={bars}
-            trades={account.book.trades}
+            trades={options.showMarkers ? account.book.trades : []}
             instruments={account.book.instruments}
             edit={
               picking || ui.mode

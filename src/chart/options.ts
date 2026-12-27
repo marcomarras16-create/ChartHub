@@ -8,6 +8,9 @@ export type Options = {
   log: boolean;
   grid: boolean;
   expanded: boolean;
+  showPmc: boolean;
+  showSimulation: boolean;
+  showMarkers: boolean;
 };
 export const defaults: Options = {
   period: "1D",
@@ -17,6 +20,9 @@ export const defaults: Options = {
   log: false,
   grid: true,
   expanded: true,
+  showPmc: true,
+  showSimulation: true,
+  showMarkers: true,
 };
 
 export function readOptions(): Options {
@@ -37,6 +43,9 @@ export function readOptions(): Options {
         log: value.log === true,
         grid: value.grid !== false,
         expanded: value.expanded !== false,
+        showPmc: value.showPmc !== false,
+        showSimulation: value.showSimulation !== false,
+        showMarkers: value.showMarkers !== false,
       };
     }
   } catch {

@@ -1,6 +1,6 @@
-# ChartHub · PR 4 — Ledger
+# ChartHub · PR 5 — Simula
 
-Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Nessun ordine, simulazione o account.
+Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
 
 ## Avvio locale
 
@@ -35,7 +35,18 @@ Il costo medio ponderato mobile è contabile, senza finalità fiscali. Ogni acqu
 
 I valori immessi restano stringhe decimali. Il replay con decimal.js (80 cifre significative) ordina per istante UTC e sequenza stabile e arrotonda a fini di visualizzazione. Anche una correzione retroattiva viene rifiutata se causerebbe una vendita allo scoperto in qualsiasi momento. Nessuna somma fra strumenti o valute differenti.
 
-IndexedDB `charthub-ledger`, versione 1, memorizza strumenti, operazioni e quotazioni in una transazione unica con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti. Backup, sincronizzazione, PMC equivalente ETP e simulatore sono fuori ambito.
+IndexedDB `charthub-ledger`, versione 1, memorizza strumenti, operazioni e quotazioni in una transazione unica con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti. Backup e sincronizzazione restano fuori ambito.
+
+## Simula acquisto
+
+In **Portafoglio** selezionare lo strumento. Per un ETP il **PMC effettivo** è il costo medio della singola quota nella valuta del titolo. Il **PMC BTC equivalente** è una stima in USD che serve a confrontare il costo della posizione con il grafico BTC. Le unità sintetiche non rappresentano BTC posseduti. La stima non determina il prezzo dell'ETP, il suo rendimento o il futuro costo per quota.
+
+- Per ogni acquisto ETP si aggiungono a S il costo comprensivo di commissioni convertito in USD al cambio storico e a U lo stesso costo diviso per il riferimento BTC/USD di quell'acquisto. Per un saldo iniziale si usa il costo attribuito. La vendita di q quote su Q moltiplica entrambi per `(Q − q) / Q`. Il PMC equivalente vale `S / U`. Una chiusura totale azzera anche eventuali lacune precedenti.
+- Se il risultato è **Incompleto**, aprire la voce in **Operazioni** per integrare i dati. Un prezzo selezionato sul grafico richiede verifica esplicita o inserimento manuale. Se mancano soltanto cambi ETP, si può scegliere un unico cambio simulato per tutta la posizione e per l'acquisto. In tale ipotesi il cambio si semplifica nel rapporto. Il riepilogo storico resta incompleto.
+- Per BTC diretto si usano costo storico in USD e quantità residua effettiva. Per il registro BTC in EUR sono indispensabili i cambi storici.
+- Inserire importo e commissione separatamente nella valuta dello strumento e il prezzo obiettivo in USD. Per una posizione in EUR con storico completo, lasciare vuoto il cambio per mantenere il tasso medio di carico (costo USD residuo diviso per costo EUR residuo), oppure inserire USD per EUR per il solo acquisto futuro. Indicando con A l'importo più la commissione in USD e B il prezzo obiettivo, il nuovo PMC vale `(S + A) / (U + A / B)`. La variazione è `(nuovo PMC / PMC attuale − 1) × 100`. A posizione vuota un primo acquisto positivo mostra B senza percentuale.
+- **Mostra sul grafico** attiva la linea turchese tratteggiata dello scenario. La linea arancione tratteggiata indica il PMC corrente dello strumento selezionato. In **Impostazioni** si controllano separatamente PMC attuale, simulazione e marcatori BUY/SELL. Con scala manuale usare **Reset** per tornare all'autoscala.
+- **Azzera** cancella campi e linea ipotetica. Lo scenario rimane in memoria tra le sezioni, si perde al cambio di strumento o al ricaricamento e non scrive nel portafoglio. Le preferenze di visibilità restano locali.
 
 ## Disegni sul grafico BTC/USD
 
@@ -103,3 +114,11 @@ Eseguire `npm run verify` e poi `npm run smoke` per l'intera suite. Per rigenera
 ## Attribuzioni
 
 [TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.](https://www.tradingview.com/) · [NOTICE v5.4.0](public/lightweight-charts-NOTICE.txt) · [Apache 2.0](public/lightweight-charts-LICENSE.txt). Logo e link di attribuzione restano visibili nel grafico. [Licenze React, React DOM, Lucide, decimal.js, idb e fancy-canvas](public/NOTICE.txt). [Specifica e roadmap](docs/ChartHub_Specifica_Tecnica.md).
+
+### Verifica di Simula
+
+Dopo `npm run verify`, eseguire `npm run smoke` per tutte le regressioni o `SIM_SCREENSHOTS=1 npm run smoke -- simulation` per rigenerare le [schermate del simulatore e del grafico](docs/screenshots/simulation/) con fixture locali in Chromium. I test touch coprono otto dimensioni dello schermo. Safari, tastiera e aree sicure su iPhone e iPad fisici restano da verificare.
+
+1. In un archivio di prova creare un ETP in EUR e inserire un saldo di 1.000 quote, costo totale 9.400 €, riferimento BTC/USD 68.100 e cambio 1,12. Verificare PMC effettivo 9,40 € e stima 68.100 USD.
+2. Inserire 3.000 € a 45.000 USD, lasciare invariato il cambio e non aggiungere commissioni. Il calcolo `(9400 + 3000) / (9400 / 68100 + 3000 / 45000)` restituisce **60.576,76 USD** (−11,05%). Con cambio futuro 1,20 e commissione 10 € si ottengono 60.205,35 USD.
+3. Controllare le due linee e le preferenze indipendenti. Azzerare lo scenario e verificare che rimangano soltanto il PMC corrente e le operazioni reali. Il test confronta anche il contenuto di IndexedDB prima e dopo la simulazione.

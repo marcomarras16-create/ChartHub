@@ -28,6 +28,8 @@ import { useBook } from "./drawing/useBook";
 import "./style.css";
 import "./drawing/drawing.css";
 import "./ledger/ledger.css";
+import "./simulation/simulation.css";
+import { useSimulation } from "./simulation/useSimulation";
 import { Portfolio } from "./ledger/Portfolio";
 import { LedgerEditor } from "./ledger/Editor";
 import { useLedger } from "./ledger/useLedger";
@@ -57,6 +59,11 @@ function Panel({
     </section>
   );
 }
+const overlays = [
+  ["showPmc", "PMC attuale"],
+  ["showSimulation", "PMC simulato"],
+  ["showMarkers", "Marcatori BUY e SELL"],
+] as const;
 function Preferences({ options, change }: ChartProps) {
   return (
     <div className="columns">
@@ -76,6 +83,17 @@ function Preferences({ options, change }: ChartProps) {
             <option>UTC</option>
           </select>
         </label>
+        {overlays.map(([key, label]) => (
+          <label key={key} className="row overlay-option">
+            {label}
+            <input
+              type="checkbox"
+              role="switch"
+              checked={options[key]}
+              onChange={(event) => change({ [key]: event.target.checked })}
+            />
+          </label>
+        ))}
         <p>Intervalli rapidi su mobile · da 1 a 5</p>
         <div className="favorites">
           {periods.map((item) => {
@@ -140,6 +158,7 @@ function App() {
     feed?.period === period ? feed.market : { status: "Connessione" },
     options.zone,
   );
+  const simulation = useSimulation(account.instrument, account.position);
   useEffect(() => {
     function navigate() {
       setPage(route(location.hash));
@@ -185,13 +204,21 @@ function App() {
           <MarketChart
             key={options.period}
             account={account}
+            simulation={simulation}
             retry={() => retry((n) => n + 1)}
             library={library}
             options={options}
             change={change}
           />
         ) : page === "portafoglio" ? (
-          <Portfolio account={account} />
+          <Portfolio
+            account={account}
+            simulation={simulation}
+            show={() => {
+              change({ showSimulation: true });
+              location.hash = "grafico";
+            }}
+          />
         ) : (
           <Preferences options={options} change={change} />
         )}

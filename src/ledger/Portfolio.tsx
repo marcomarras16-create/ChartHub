@@ -1,3 +1,5 @@
+import { Simulator, ProxyValue } from "../simulation/Simulator";
+import type { Simulation } from "../simulation/useSimulation";
 import { useState } from "react";
 import { ArrowDownUp, Plus, List, Pencil, Wallet, Coins } from "lucide-react";
 import { amounts, markerPrice, usesKraken, type Trade } from "./model";
@@ -22,7 +24,13 @@ export function TradeButtons({
   );
 }
 
-function Summary({ account: a }: { account: Account }) {
+function Summary({
+  account: a,
+  simulation,
+}: {
+  account: Account;
+  simulation: Simulation;
+}) {
   const {
     instrument: i,
     book,
@@ -111,6 +119,7 @@ function Summary({ account: a }: { account: Account }) {
           </strong>
         </div>
       </div>
+      {i.kind === "ETP" && <ProxyValue base={simulation.historical} />}
       {i.kind === "BTC" && u === "EUR" && p.average && (
         <p>
           PMC storico USD ·{" "}
@@ -247,13 +256,26 @@ function History({ account: a }: { account: Account }) {
     </section>
   );
 }
-export function Portfolio({ account }: { account: Account }) {
+export function Portfolio({
+  account,
+  simulation,
+  show,
+}: {
+  account: Account;
+  simulation: Simulation;
+  show: () => void;
+}) {
   if (!account.ready)
     return <p role="alert">{account.error || "Apertura archivio locale…"}</p>;
   return (
     <>
       <div className="portfolio">
-        <Summary account={account} />
+        <Summary account={account} simulation={simulation} />
+        <Simulator
+          instrument={account.instrument}
+          simulation={simulation}
+          show={show}
+        />
         <History key={account.instrument.id} account={account} />
       </div>
       <p className="ledger-disclaimer">
