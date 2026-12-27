@@ -62,6 +62,13 @@ function volume(bar: Candle) {
   };
 }
 
+export type AverageLine = {
+  label: string;
+  color: string;
+  price: number;
+  text: string;
+};
+
 export function mountChart(
   element: HTMLElement,
   period: Options["period"],
@@ -135,6 +142,8 @@ export function mountChart(
   const listeners = new Set<() => void>();
   let frame = 0;
   let labels: ISeriesPrimitiveAxisView[] = [];
+  let averages: AverageLine[] = [];
+  let averageLabels: ISeriesPrimitiveAxisView[] = [];
   let invalidate: (() => void) | undefined;
   const primitive: ISeriesPrimitive = {
     attached({ requestUpdate }) {
@@ -147,7 +156,17 @@ export function mountChart(
           listeners.forEach((listener) => listener());
         });
     },
-    priceAxisViews: () => labels,
+    priceAxisViews: () => [...labels, ...averageLabels],
+    autoscaleInfo() {
+      if (!averages.length) return null;
+      const prices = averages.map((item) => item.price);
+      return {
+        priceRange: {
+          minValue: Math.min(...prices),
+          maxValue: Math.max(...prices),
+        },
+      };
+    },
   };
   candles.attachPrimitive(primitive);
 
@@ -199,6 +218,29 @@ export function mountChart(
       return () => {
         listeners.delete(callback);
       };
+    },
+    setAverages(items: AverageLine[]) {
+      averages = items;
+      averageLabels = items.map(({ price, color, text }) => {
+        const coordinate = () => candles.priceToCoordinate(price) ?? -1;
+        return {
+          coordinate,
+          text: () => text,
+          backColor: () => color,
+          textColor: () => "#060f18",
+          visible: () =>
+            coordinate() >= 0 && coordinate() <= chart.paneSize().height,
+        };
+      });
+      invalidate?.();
+    },
+    averageView() {
+      const { width, height } = chart.paneSize();
+      const lines = averages.flatMap((item) => {
+        const y = candles.priceToCoordinate(item.price);
+        return y !== null && y >= 0 && y <= height ? [{ ...item, y }] : [];
+      });
+      return { width, height, lines };
     },
     setLabels(items: Drawing[]) {
       labels = items

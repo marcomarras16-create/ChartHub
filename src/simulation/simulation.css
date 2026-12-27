@@ -292,3 +292,37 @@
     padding-inline: 8px;
   }
 }
+.average-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.overlay-option {
+  cursor: pointer;
+}
+.overlay-option input {
+  appearance: none;
+  margin: 0;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  background: #445767;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.overlay-option input::before {
+  content: "";
+  display: block;
+  height: 20px;
+  width: 20px;
+  background: white;
+  border-radius: 50%;
+}
+.overlay-option input:checked {
+  background: var(--mint);
+}
+.overlay-option input:checked::before {
+  transform: translateX(18px);
+  background: var(--bg);
+}

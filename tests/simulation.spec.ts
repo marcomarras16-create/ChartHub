@@ -67,7 +67,7 @@ test("caso di accettazione, cambio futuro, costi e azzeramento senza scritture n
   expect(await snapshot(page)).toEqual(saved);
   await sim.getByLabel("Cambio USD").fill("1,2");
   await sim.getByLabel("Commissione").fill("10");
-  await expect(sim.locator("strong")).not.toHaveText("$60.576,76");
+  await expect(sim.locator("strong")).toHaveText("$60.205,35");
   await sim.getByLabel("Importo").fill("-3");
   await expect(sim.locator(".sim-warning")).toBeVisible();
   await expect(button(page, "Mostra sul grafico")).toBeDisabled();
@@ -149,9 +149,110 @@ for (const [width, height] of [
     await expect(show).toBeInViewport({ ratio: 0.98 });
     await show.tap();
     await expect(page.getByRole("figure")).toBeVisible();
+    const lines = page.locator(".average-lines line");
+    await expect(lines).toHaveCount(2);
+    await expect(lines.first()).toHaveAttribute(
+      "aria-label",
+      "PMC eq. $68.100,00",
+    );
+    await expect(lines.last()).toHaveAttribute(
+      "aria-label",
+      "Simulato $60.576,76",
+    );
+    await expect(lines.first()).toHaveAttribute("stroke", "#ffab24");
+    await expect(lines.last()).toHaveAttribute("stroke", "#00edc5");
+    for (const line of await lines.all())
+      await expect(line).toHaveAttribute("stroke-dasharray", "7 7");
+    await expect(page.getByRole("status")).toHaveText("Live");
+    await capture(page, "Grafico");
     await page.getByRole("link", { name: "Portafoglio" }).tap();
     await expect(panel(page).locator("strong")).toHaveText("$60.576,76");
     await button(page, "Azzera").tap();
     await expect(panel(page).locator("strong")).toHaveText("—");
+    await page.getByRole("link", { name: "Grafico" }).tap();
+    await expect(lines).toHaveCount(1);
+    await expect(lines.first()).toHaveAttribute("stroke", "#ffab24");
   });
 }
+test("interruttori indipendenti e persistenti, vendita parziale, cambio scala e reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await opening(page);
+  await button(page, "Vendita").click();
+  const d = form(page);
+  await d.getByLabel("Data e ora").fill("2024-03-10T01:00");
+  await d.getByLabel("Quantità").fill("100");
+  await d.getByLabel("Prezzo per quota").fill("10");
+  await d.getByLabel("Riferimento BTC").fill("65000");
+  await submit(page, "Registra vendita");
+  const saved = await snapshot(page);
+  await simulate(page);
+  await button(page, "Mostra sul grafico").click();
+  const current = page.locator('.average-lines line[stroke="#ffab24"]'),
+    simulated = page.locator('.average-lines line[stroke="#00edc5"]'),
+    sell = page.locator("[data-trade] text");
+  await expect(sell).toHaveText("SELL");
+  await expect(current).toHaveAttribute("aria-label", "PMC eq. $68.100,00");
+  await expect(simulated).toHaveCount(1);
+  await button(page, "Scala log").click();
+  await button(page, "Volume").click();
+  await expect(page.locator(".average-lines line")).toHaveCount(2);
+  const go = (name: string) =>
+    page.getByRole("link", { name, exact: true }).tap();
+  async function toggle(name: string) {
+    await go("Impostazioni");
+    await page.getByRole("switch", { name }).tap();
+    await go("Grafico");
+  }
+  await toggle("PMC attuale");
+  await expect(simulated).toHaveCount(1);
+  await expect(current).toHaveCount(0);
+  await expect(sell).toHaveText("SELL");
+  await toggle("Marcatori");
+  await expect(simulated).toHaveCount(1);
+  await expect(sell).toHaveCount(0);
+  await button(page, "Dal grafico").tap();
+  await expect(page.locator(".trade-picker")).toBeVisible();
+  await toggle("PMC simulato");
+  await expect(page.getByRole("status")).toHaveText("Live");
+  await expect(page.locator(".average-lines")).toHaveCount(0);
+  await go("Portafoglio");
+  await button(page, "Mostra sul grafico").tap();
+  await expect(simulated).toHaveCount(1);
+  await expect(current).toHaveCount(0);
+  await expect(sell).toHaveCount(0);
+  await toggle("PMC attuale");
+  await expect(page.locator(".average-lines line")).toHaveCount(2);
+  await page.reload();
+  await expect(current).toHaveCount(1);
+  await expect(simulated).toHaveCount(0);
+  await expect(sell).toHaveCount(0);
+  expect(await snapshot(page)).toEqual(saved);
+});
+test("un punto dal grafico richiede verifica per il PMC e a prezzi uguali mantiene leggibili le etichette", async ({
+  page,
+}) => {
+  await createEtp(page);
+  await page.getByRole("link", { name: "Grafico" }).click();
+  await button(page, "Dal grafico").click();
+  await page.locator(".trade-picker").tap();
+  const d = form(page);
+  await d.getByLabel("Quantità").fill("1");
+  await d.getByLabel("Prezzo per quota").fill("10");
+  await d.getByLabel("Cambio USD").fill("1.1");
+  await submit(page, "Registra acquisto");
+  await page.getByRole("link", { name: "Portafoglio" }).click();
+  await expect(panel(page)).toContainText("richiede conferma");
+  await page.locator("li .trade-row").first().click();
+  await d.getByLabel("Ho verificato").check();
+  await submit(page, "Conferma modifiche");
+  await simulate(page);
+  await panel(page).getByLabel("Importo").fill("0");
+  await button(page, "Mostra sul grafico").click();
+  const labels = page.locator(".average-lines rect");
+  await expect(labels).toHaveCount(2);
+  const first = (await labels.first().boundingBox())!;
+  const second = (await labels.last().boundingBox())!;
+  expect(first.y + first.height).toBeLessThan(second.y);
+});
