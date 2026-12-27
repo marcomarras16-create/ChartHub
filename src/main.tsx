@@ -4,12 +4,6 @@ import {
   ChartNoAxesCombined,
   Wallet,
   Settings,
-  Layers,
-  TrendingUp,
-  MessageSquare,
-  Ruler,
-  Ellipsis,
-  Undo2,
   ChevronDown,
   Calculator,
   List,
@@ -18,7 +12,15 @@ import {
   Bitcoin,
   type LucideIcon,
 } from "lucide-react";
-import { route, pages, candles } from "./demo";
+import { route, pages } from "./routes";
+import { MarketChart } from "./chart/MarketChart";
+import {
+  readOptions,
+  storeOptions,
+  type ChartProps,
+  type Options,
+} from "./chart/options";
+import { periods } from "./market/kraken";
 import "./style.css";
 
 const navigation = {
@@ -26,65 +28,6 @@ const navigation = {
   portafoglio: [Wallet, "Portafoglio"],
   impostazioni: [Settings, "Impostazioni"],
 } as const;
-const tools: [LucideIcon, string][] = [
-  [Layers, "Livello"],
-  [TrendingUp, "Trend"],
-  [MessageSquare, "Nota"],
-  [Ruler, "Misura"],
-  [Ellipsis, "Altro"],
-  [Undo2, "Annulla"],
-];
-
-function Figure() {
-  return (
-    <figure aria-label="Anteprima statica BTC/USD con dati dimostrativi">
-      <div className="plot">
-        <svg
-          viewBox="0 0 136 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {candles.map(({ from, to }, i) => (
-            <g key={i} stroke={to < from ? "var(--mint)" : "var(--red)"}>
-              <path
-                strokeWidth=".13"
-                d={`M${i + 1} ${Math.min(from, to) - 1 - (i % 3)} V${Math.max(from, to) + 1 + (i % 3)}`}
-              />
-              <path strokeWidth=".68" d={`M${i + 1} ${from} V${to}`} />
-            </g>
-          ))}
-        </svg>
-        {[
-          "82.000",
-          "80.000",
-          "78.000",
-          "76.000",
-          "74.000",
-          "72.000",
-          "70.000",
-          "68.000",
-          "66.000",
-          "64.000",
-          "62.000",
-        ].map((price, i) => (
-          <span key={price} style={{ top: i * 10 + "%" }}>
-            {price}
-          </span>
-        ))}
-        <div className="guide">
-          <b>76.000</b>
-        </div>
-      </div>
-      <figcaption>
-        {["1 Ott", "15 Ott", "29 Ott", "12 Nov", "26 Nov", "10 Dic"].map(
-          (date) => (
-            <span key={date}>{date}</span>
-          ),
-        )}
-      </figcaption>
-    </figure>
-  );
-}
 function Metrics() {
   return (
     <div className="metrics">
@@ -97,24 +40,14 @@ function Metrics() {
     </div>
   );
 }
-function Chart() {
+function Chart({ options, change }: ChartProps) {
   return (
     <section className="chart" aria-label="Grafico">
-      <div className="periods">
-        {["15m", "1h", "4h", "1D", "1W", "1M"].map((t) => (
-          <span key={t}>{t}</span>
-        ))}
-      </div>
-      <Figure />
-      <div className="tools" aria-label="Strumenti in anteprima">
-        {tools.map(([Icon, label]) => (
-          <button key={label} disabled>
-            <Icon />
-            {label}
-          </button>
-        ))}
-      </div>
-      <details open>
+      <MarketChart key={options.period} options={options} change={change} />
+      <details
+        open={options.expanded}
+        onToggle={(event) => change({ expanded: event.currentTarget.open })}
+      >
         <summary>
           <Wallet />
           Portafoglio
@@ -167,27 +100,71 @@ function Portfolio() {
     </div>
   );
 }
-function Preferences() {
+function Preferences({ options, change }: ChartProps) {
   return (
     <div className="columns">
       <Panel icon={SlidersHorizontal} title="Grafico">
-        {["Tema", "Intervallo", "Fuso orario"].map((name, i) => (
-          <div className="row" key={name}>
-            {name}
-            <b>{["Scuro", "1D", "Europa/Roma"][i]}</b>
-          </div>
-        ))}
+        <div className="row">
+          Intervallo<b>{options.period}</b>
+        </div>
+        <label className="row">
+          Fuso orario
+          <select
+            value={options.zone}
+            onChange={(e) =>
+              change({ zone: e.target.value === "UTC" ? "UTC" : "Europe/Rome" })
+            }
+          >
+            <option value="Europe/Rome">Europa/Roma</option>
+            <option>UTC</option>
+          </select>
+        </label>
+        <p>Intervalli rapidi su mobile · da 1 a 5</p>
+        <div className="favorites">
+          {periods.map((item) => {
+            const chosen = options.quick.includes(item);
+            return (
+              <button
+                key={item}
+                aria-pressed={chosen}
+                disabled={
+                  chosen
+                    ? options.quick.length === 1
+                    : options.quick.length === 5
+                }
+                onClick={() =>
+                  change({
+                    quick: chosen
+                      ? options.quick.filter((p) => p !== item)
+                      : [...options.quick, item],
+                  })
+                }
+              >
+                {item}
+              </button>
+            );
+          })}
+        </div>
       </Panel>
-      <Panel icon={Database} title="Dati e backup">
+      <Panel icon={Database} title="Dati di mercato">
         <p>
-          Solo dati dimostrativi. Salvataggio locale e backup non ancora
-          disponibili.
+          Cache locale delle ultime 720 candele per intervallo Kraken. Per i
+          mesi si usano i giorni UTC disponibili.
+        </p>
+        <p>
+          Il browser può eliminare la cache. Nessun dato di portafoglio viene
+          registrato.
         </p>
       </Panel>
     </div>
   );
 }
 function App() {
+  const [options, setOptions] = useState(readOptions);
+  function change(patch: Partial<Options>) {
+    setOptions((prev) => ({ ...prev, ...patch }));
+  }
+  useEffect(() => storeOptions(options), [options]);
   const [page, setPage] = useState(() => route(location.hash));
   useEffect(() => {
     function navigate() {
@@ -225,25 +202,17 @@ function App() {
         </nav>
       </header>
       <main>
-        <div className="heading">
-          <h1>
-            {page === "grafico" ? (
-              <>
-                <span>$76.000</span>
-                <small>+2,14%</small>
-              </>
-            ) : (
-              navigation[page][1]
-            )}
-          </h1>
-          <span className="badge">Dati dimostrativi</span>
-        </div>
+        {page !== "grafico" && (
+          <div className="heading">
+            <h1>{navigation[page][1]}</h1>
+          </div>
+        )}
         {page === "grafico" ? (
-          <Chart />
+          <Chart options={options} change={change} />
         ) : page === "portafoglio" ? (
           <Portfolio />
         ) : (
-          <Preferences />
+          <Preferences options={options} change={change} />
         )}
       </main>
     </>

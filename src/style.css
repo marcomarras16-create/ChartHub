@@ -106,9 +106,8 @@ summary:hover {
   color: var(--mint);
 }
 a[aria-current],
-.periods span:nth-child(4),
-.strip a,
-.guide b {
+button[aria-pressed="true"],
+.strip a {
   background: var(--mint);
   color: var(--bg);
 }
@@ -144,97 +143,6 @@ small,
 .metrics div:last-child strong {
   font-size: 16px;
   color: var(--mint);
-}
-.badge {
-  font-size: 12px;
-  color: #afd8ff;
-  background: #102338;
-  border: 1px solid #244362;
-  border-radius: 30px;
-  padding: 5px 10px;
-}
-.chart {
-  padding-bottom: 16px;
-  gap: 14px;
-}
-.periods {
-  align-self: center;
-  margin-top: -58px;
-  margin-bottom: 8px;
-  gap: 0;
-  padding: 3px;
-  border-radius: 11px;
-}
-.periods span {
-  padding: 7px 13px;
-  font-size: 13px;
-  border-radius: 8px;
-}
-figure {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  margin: 14px 60px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.plot {
-  flex: 1;
-  min-height: 260px;
-  position: relative;
-  background-image:
-    linear-gradient(#172837 1px, transparent 1px),
-    linear-gradient(90deg, #172837 1px, transparent 1px);
-  background-size: 10% 10%;
-  border-bottom: 1px solid #172837;
-  border-right: 1px solid #172837;
-}
-.plot svg {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-}
-.plot span,
-.guide b {
-  position: absolute;
-  left: 100%;
-  transform: translateY(-50%);
-  width: 60px;
-  text-align: center;
-}
-.guide {
-  position: absolute;
-  top: 30%;
-  width: 100%;
-  border-top: 1px dashed #00edc595;
-}
-.guide b {
-  border-radius: 5px;
-  padding: 4px;
-}
-figcaption {
-  display: flex;
-  margin-top: 12px;
-}
-.tools {
-  align-self: center;
-  padding: 7px 0;
-  gap: 0;
-}
-button {
-  background: none;
-  color: var(--muted);
-  border: 0;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  font: 13px system-ui;
-  width: clamp(72px, 8vw, 108px);
-  min-height: 44px;
-}
-button + button,
-.metrics div + div {
-  border-left: var(--line);
 }
 summary {
   cursor: pointer;
@@ -314,9 +222,7 @@ p {
   a {
     padding: 0 10px;
   }
-  .periods span {
-    padding: 6px 9px;
-  }
+
   .columns {
     grid-template-columns: 1fr 1fr;
   }
@@ -369,43 +275,6 @@ p {
   small {
     font-size: 13px;
   }
-  .badge {
-    font-size: 11px;
-    padding: 4px 8px;
-  }
-  .periods {
-    margin: 0;
-    width: 100%;
-    text-align: center;
-  }
-  .periods span {
-    flex: 1;
-    padding: 5px 0;
-  }
-  .chart {
-    gap: 10px;
-    padding-bottom: 10px;
-  }
-  figure {
-    font-size: 10px;
-    margin-right: 47px;
-  }
-  .plot span,
-  .guide b {
-    width: 47px;
-  }
-  .tools {
-    width: 100%;
-  }
-  button {
-    flex: 1;
-    font-size: 11px;
-    width: auto;
-    padding: 0;
-  }
-  button:nth-last-child(-n + 2) {
-    display: none;
-  }
   .strip {
     padding: 3px 12px 10px;
   }
@@ -438,11 +307,343 @@ p {
   main {
     padding-bottom: 0;
   }
-  .periods {
-    width: 36%;
-    margin: -46px 0 2px;
+}
+button,
+select {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: none;
+  background: none;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 0 10px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+select {
+  background: var(--surface);
+  border: var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+.favorites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.favorites button {
+  min-width: 48px;
+  border: var(--line);
+}
+.chart {
+  gap: 10px;
+  padding: 14px 0;
+  min-width: 0;
+}
+.market-top,
+.feed,
+.market-info,
+.ohlc,
+.history,
+.retry,
+.all-periods {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.market-top {
+  justify-content: space-between;
+}
+.market-top h1 {
+  font-size: clamp(20px, 2vw, 27px);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.market-top small {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.negative {
+  color: #ff6274;
+}
+.periods,
+.tools {
+  padding: 3px;
+  gap: 2px;
+  justify-content: center;
+}
+.periods button,
+.all-periods {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 44px;
+}
+.all-periods {
+  display: none;
+  position: relative;
+  justify-content: center;
+  gap: 1px;
+}
+.all-periods svg {
+  width: 15px;
+}
+.all-periods select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.all-periods:focus-within {
+  outline: 2px solid #65baff;
+}
+.feed,
+.market-info,
+.history,
+.ohlc,
+.empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+.feed {
+  gap: 5px 9px;
+}
+.status {
+  color: #ffd08c;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.status:before {
+  content: "";
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+}
+.live {
+  color: var(--mint);
+}
+.market-info {
+  gap: 4px 14px;
+  min-height: 20px;
+}
+.market-info b {
+  color: #ffc270;
+  font-weight: 500;
+}
+.retry {
+  border: var(--line);
+  color: var(--mint);
+  gap: 5px;
+}
+figure {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 7px;
+}
+.ohlc {
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+  min-height: 20px;
+}
+.ohlc span:first-child {
+  color: #e1edf9;
+}
+.canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  isolation: isolate;
+}
+.canvas {
+  isolation: isolate;
+  position: absolute;
+  inset: 0;
+}
+.canvas a {
+  padding: 0;
+  min-height: 0;
+}
+.empty {
+  z-index: 8;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+.empty svg {
+  width: 32px;
+  height: 32px;
+}
+.empty strong {
+  font-size: 17px;
+}
+figcaption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.history {
+  gap: 3px 12px;
+}
+figcaption a {
+  padding: 0;
+  min-height: 22px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.tools {
+  align-self: center;
+  gap: 4px;
+}
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 104px;
+  font-size: 13px;
+}
+.metrics div + div {
+  border-left: var(--line);
+}
+@media (max-width: 1020px) {
+  .periods button {
+    min-width: 40px;
+    padding: 0 6px;
   }
-  .plot {
-    min-height: 190px;
+  .feed {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .market-top h1 {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+}
+@media (max-width: 850px) {
+  .periods button:not(.quick) {
+    display: none;
+  }
+  .all-periods {
+    display: flex;
+    min-width: 62px;
+    min-height: 44px;
+  }
+  .periods:not(:has([aria-pressed="true"].quick)) .all-periods {
+    background: var(--mint);
+    color: var(--bg);
+    border-radius: 9px;
+  }
+}
+@media (max-width: 740px) {
+  .market-top h1 {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    max-width: 62%;
+  }
+  .market-top small {
+    font-size: 12px;
+  }
+  .chart {
+    gap: 7px;
+    padding: 8px 0 10px;
+  }
+  .periods {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .periods button {
+    flex: 1;
+    min-width: 0;
+  }
+  .all-periods {
+    min-width: 55px;
+  }
+  .market-info,
+  .ohlc,
+  .history {
+    font-size: 11px;
+    gap: 3px 8px;
+  }
+  .ohlc {
+    min-height: 36px;
+  }
+  .ohlc span:first-child {
+    flex-basis: 100%;
+  }
+  .history {
+    justify-content: space-between;
+    width: 100%;
+  }
+  figcaption a {
+    font-size: 10px;
+  }
+  .tools {
+    width: 100%;
+  }
+  .tools button {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+    min-width: 0;
+    padding: 2px;
+  }
+  .canvas-wrap {
+    min-height: 235px;
+  }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  header {
+    min-height: 52px;
+  }
+  .chart {
+    gap: 4px;
+    padding-top: 5px;
+  }
+  .market-top h1 {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    max-width: unset;
+  }
+  .periods {
+    order: 0;
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .periods button {
+    min-width: 34px;
+  }
+  .canvas-wrap {
+    min-height: 210px;
+  }
+  .ohlc {
+    min-height: 16px;
+  }
+  .ohlc span:first-child {
+    flex-basis: auto;
   }
 }
