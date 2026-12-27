@@ -165,6 +165,16 @@ for (const [width, height] of [
       await expect(line).toHaveAttribute("stroke-dasharray", "7 7");
     await expect(page.getByRole("status")).toHaveText("Live");
     await capture(page, "Grafico");
+    if (width === 390) {
+      const logo = page.locator(".canvas a").first();
+      await expect(logo).toBeVisible();
+      const bounds = (await logo.boundingBox())!;
+      const label = (await page
+        .locator(".average-lines rect")
+        .last()
+        .boundingBox())!;
+      expect(label.x).toBeGreaterThan(bounds.x + bounds.width);
+    }
     await page.getByRole("link", { name: "Portafoglio" }).tap();
     await expect(panel(page).locator("strong")).toHaveText("$60.576,76");
     await button(page, "Azzera").tap();
@@ -203,6 +213,7 @@ test("interruttori indipendenti e persistenti, vendita parziale, cambio scala e 
   async function toggle(name: string) {
     await go("Impostazioni");
     await page.getByRole("switch", { name }).tap();
+    if (name === "Marcatori") await capture(page, "Impostazioni");
     await go("Grafico");
   }
   await toggle("PMC attuale");

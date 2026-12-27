@@ -57,6 +57,8 @@ export function AverageLines({
   const center = close
     ? Math.max(26, Math.min(height - 26, (sorted[0]!.y + sorted[1]!.y) / 2))
     : 0;
+  // Lascia libera l'attribuzione della libreria nell'angolo inferiore sinistro.
+  const left = (y: number) => (y > height - 46 ? 52 : 6);
   return (
     <svg
       className="average-lines"
@@ -68,6 +70,7 @@ export function AverageLines({
         <line
           key={label}
           aria-label={label + " " + text}
+          x1={left(y)}
           x2={width}
           y1={y}
           y2={y}
@@ -77,37 +80,33 @@ export function AverageLines({
           strokeDashoffset={index * 7}
         />
       ))}
-      {sorted.map(({ label, y, color }, index) => (
-        <g
-          key={label}
-          transform={
-            "translate(6 " +
-            (close
-              ? center + (index ? 13 : -13)
-              : Math.max(13, Math.min(height - 13, y))) +
-            ")"
-          }
-        >
-          <rect
-            y={-11}
-            width={74}
-            height={22}
-            rx={5}
-            fill="#071521"
-            stroke={color}
-          />
-          <text
-            x={37}
-            y={4}
-            textAnchor="middle"
-            fill={color}
-            fontSize={12}
-            fontWeight={700}
-          >
-            {label}
-          </text>
-        </g>
-      ))}
+      {sorted.map(({ label, y, color }, index) => {
+        const top = close
+          ? center + (index ? 13 : -13)
+          : Math.max(13, Math.min(height - 13, y));
+        return (
+          <g key={label} transform={`translate(${left(top)} ${top})`}>
+            <rect
+              y={-11}
+              width={74}
+              height={22}
+              rx={5}
+              fill="#071521"
+              stroke={color}
+            />
+            <text
+              x={37}
+              y={4}
+              textAnchor="middle"
+              fill={color}
+              fontSize={12}
+              fontWeight={700}
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }

@@ -131,11 +131,6 @@ export function simulate(base: Exposure, fields: Scenario) {
   const amount = decimal(normalize(fields.amount), "Importo", 12, true);
   const target = decimal(normalize(fields.target), "Prezzo BTC");
   const fee = decimal(normalize(fields.fee) || "0", "Commissioni", 12, true);
-  const rate = normalize(fields.fx)
-    ? decimal(normalize(fields.fx), "Cambio")
-    : base.status === "ready"
-      ? base.rate
-      : undefined;
   if (amount.isZero() && fee.gt(0))
     throw new LedgerError(
       "Inserisci un importo prima di aggiungere commissioni.",
@@ -145,9 +140,14 @@ export function simulate(base: Exposure, fields: Scenario) {
       throw new LedgerError("Per il primo acquisto serve un importo positivo.");
     return { average: target, change: undefined };
   }
+  // Il cambio futuro è modificabile solo per uno storico in EUR completo.
+  const rate =
+    base.rate && normalize(fields.fx)
+      ? decimal(normalize(fields.fx), "Cambio")
+      : base.rate;
   if (amount.isZero()) return { average: base.average, change: zero };
   const total = amount.plus(fee);
-  const added = base.rate && rate ? total.mul(rate) : total;
+  const added = rate ? total.mul(rate) : total;
   const average = base.cost.plus(added).div(base.units.plus(added.div(target)));
   const change = average.div(base.average).minus(1).mul(100);
   return { average, change };

@@ -119,7 +119,13 @@
   border-block: var(--line);
   margin-top: 18px;
 }
+.proxy-value b,
+.sim-numbers > *,
+.comparison b {
+  overflow-wrap: anywhere;
+}
 .sim-numbers {
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 5px;
 }
@@ -140,7 +146,7 @@
 }
 .comparison > div {
   display: grid;
-  grid-template-columns: 65px minmax(20px, 1fr) minmax(100px, auto);
+  grid-template-columns: 65px minmax(20px, 1fr) minmax(100px, max-content);
   font-size: 13px;
   color: var(--orange);
 }

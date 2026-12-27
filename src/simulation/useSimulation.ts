@@ -4,13 +4,13 @@ import { blank, exposure, simulate, type Scenario } from "./model";
 
 // Stato esclusivamente in memoria. Nessun accesso al repository o ai comandi del ledger.
 export function useSimulation(instrument: Instrument, position: Position) {
+  const key = instrument.id + ":" + instrument.currency;
   const [draft, setDraft] = useState({
-    instrumentId: instrument.id,
+    key,
     fields: blank,
   });
-  if (draft.instrumentId !== instrument.id)
-    setDraft({ instrumentId: instrument.id, fields: blank });
-  const fields = draft.instrumentId === instrument.id ? draft.fields : blank;
+  if (draft.key !== key) setDraft({ key, fields: blank });
+  const fields = draft.key === key ? draft.fields : blank;
   const historical = useMemo(
     () => exposure(instrument, position),
     [instrument, position],
@@ -41,7 +41,7 @@ export function useSimulation(instrument: Instrument, position: Position) {
     }
   }, [fields, base]);
   function update(patch: Partial<Scenario>) {
-    setDraft({ instrumentId: instrument.id, fields: { ...fields, ...patch } });
+    setDraft({ key, fields: { ...fields, ...patch } });
   }
   return {
     fields,
