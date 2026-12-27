@@ -1,0 +1,245 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ChartColumn,
+  Grid2x2,
+  RotateCcw,
+  ChartSpline,
+  ChevronDown,
+  RefreshCw,
+  CloudOff,
+} from "lucide-react";
+import Decimal from "decimal.js";
+import {
+  intervals,
+  months,
+  periods,
+  isCurrent,
+  type Candle,
+} from "../market/kraken";
+import { watchMarket, type Market } from "../market/feed";
+import { dates, formatPrice, mountChart } from "./engine";
+import type { ChartProps } from "./options";
+
+const displayPercent = new Intl.NumberFormat("it-IT", {
+  style: "percent",
+  signDisplay: "exceptZero",
+  minimumFractionDigits: 2,
+});
+const displayVolume = new Intl.NumberFormat("it-IT", {
+  maximumFractionDigits: 3,
+});
+
+function Periods({ options, change }: ChartProps) {
+  const { quick, period } = options;
+  return (
+    <div className="periods" role="group" aria-label="Intervallo candele">
+      {periods.map((item) => (
+        <button
+          key={item}
+          className={quick.includes(item) ? "quick" : ""}
+          aria-pressed={period === item}
+          onClick={() => change({ period: item })}
+        >
+          {item}
+        </button>
+      ))}
+      <label className="all-periods">
+        {quick.includes(period) ? "Altri" : period}
+        <ChevronDown />
+        <select
+          value={period}
+          aria-label="Tutti gli intervalli"
+          onChange={(event) =>
+            change({ period: periods[event.target.selectedIndex] })
+          }
+        >
+          {periods.map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+const controls = [
+  ["volume", "Volume", ChartColumn],
+  ["grid", "Griglia", Grid2x2],
+  ["log", "Scala log", ChartSpline],
+] as const;
+
+export function MarketChart({ options, change }: ChartProps) {
+  const { period, zone } = options;
+  const [market, setMarket] = useState<Market>({ status: "Connessione" });
+  const [attempt, retry] = useState(0);
+  const [cursor, inspect] = useState<Candle>();
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<ReturnType<typeof mountChart> | null>(null);
+  const { snapshot, status, source } = market;
+  const fmt = useMemo(() => dates(zone), [zone]);
+  const last = snapshot?.bars.at(-1);
+  const monthly = period === "1M";
+  const { bars, skipped } = useMemo(() => {
+    if (!snapshot) return { bars: [], skipped: 0 };
+    if (monthly) return months(snapshot.bars, snapshot.received / 1000);
+    return { bars: snapshot.bars, skipped: 0 };
+  }, [monthly, snapshot]);
+  const partial =
+    last && snapshot && isCurrent(last, period, snapshot.received / 1000);
+  const recent = bars.at(-1);
+  const current =
+    recent &&
+    (!monthly ||
+      (last &&
+        last.time - recent.time < 31 * 86400 &&
+        new Date(last.time * 1000).getUTCMonth() ===
+          new Date(recent.time * 1000).getUTCMonth()));
+  const selected =
+    (cursor && bars.find((bar) => bar.time === cursor.time)) ?? recent;
+  const difference = current
+    ? new Decimal(recent.close).div(recent.open).minus(1).toNumber()
+    : undefined;
+  const gaps = snapshot?.bars.some(
+    (bar, i, list) =>
+      i > 0 && bar.time - list[i - 1]!.time !== intervals[period] * 60,
+  );
+
+  useEffect(() => watchMarket(period, setMarket), [period, attempt]);
+  useLayoutEffect(() => {
+    const chart = mountChart(host.current!, period, zone, inspect);
+    engine.current = chart;
+    return () => {
+      chart.remove();
+      engine.current = null;
+    };
+  }, [period, zone]);
+  useLayoutEffect(() => engine.current?.configure(options), [options]);
+  useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
+
+  return (
+    <>
+      <div className="market-top">
+        <h1 title="Ultimo prezzo BTC/USD">
+          {last ? "$" + formatPrice(last.close) : "BTC/USD"}
+          {difference !== undefined && (
+            <small
+              className={difference < 0 ? "negative" : ""}
+              title={"Variazione dall’apertura · " + period}
+            >
+              {displayPercent.format(difference)} · {period}
+            </small>
+          )}
+        </h1>
+        <Periods options={options} change={change} />
+        <div className="feed">
+          <span
+            role="status"
+            className={"status " + (status === "Live" ? "live" : "")}
+          >
+            {status}
+          </span>
+          <span>Kraken{source ? " · " + source : ""}</span>
+        </div>
+      </div>
+      <div className="market-info">
+        <span>
+          {snapshot ? (
+            <time dateTime={new Date(snapshot.received).toISOString()}>
+              Ricezione {fmt.stamp.format(snapshot.received)}{" "}
+              {zone === "UTC" ? "UTC" : "Roma"}
+            </time>
+          ) : (
+            "Nessun dato ricevuto"
+          )}
+        </span>
+        {status !== "Live" && snapshot && <b>Ultimo dato · non live</b>}
+        {market.cacheError && <span>Cache non disponibile</span>}
+        {market.historyError && <span>Storico Kraken non disponibile</span>}
+        {(status === "Errore" || status === "In ritardo") && (
+          <button className="retry" onClick={() => retry((n) => n + 1)}>
+            <RefreshCw />
+            Riprova
+          </button>
+        )}
+      </div>
+      <figure aria-label={"Candele BTC/USD · " + period}>
+        {selected && (
+          <div className="ohlc">
+            <span>{fmt.full.format(selected.time * 1000)}</span>
+            <span>A {formatPrice(selected.open)}</span>
+            <span>Max {formatPrice(selected.high)}</span>
+            <span>Min {formatPrice(selected.low)}</span>
+            <span>C {formatPrice(selected.close)}</span>
+            {options.volume && (
+              <span>Vol {displayVolume.format(selected.volume)} BTC</span>
+            )}
+          </div>
+        )}
+        <div className="canvas-wrap">
+          <div className="canvas" ref={host} />
+          {!bars.length && (
+            <div className="empty">
+              <CloudOff />
+              <strong>
+                {status === "Connessione"
+                  ? "Connessione a Kraken…"
+                  : status === "Offline"
+                    ? "Nessun dato in cache"
+                    : monthly && snapshot
+                      ? "Giorni insufficienti per il mese"
+                      : "Dati non disponibili"}
+              </strong>
+              <span>
+                {status === "Offline"
+                  ? "In attesa della rete"
+                  : "Aggiornamento automatico"}
+              </span>
+            </div>
+          )}
+        </div>
+        <figcaption>
+          <div className="history">
+            <span>
+              {bars.length ? bars.length + " candele · " : ""}Kraken · max 720{" "}
+              {monthly ? "giorni" : "barre"}
+            </span>
+            {recent && (
+              <span>
+                Dal {fmt.date.format(bars[0]!.time * 1000)}{" "}
+                {fmt.year.format(bars[0]!.time * 1000)}
+              </span>
+            )}
+            {partial && current && (
+              <span>{monthly ? "Mese parziale" : "Ultima parziale"}</span>
+            )}
+            {skipped > 0 && <span>Mesi incompleti esclusi: {skipped}</span>}
+            {gaps && <span>Intervalli mancanti</span>}
+          </div>
+          <a
+            href="https://www.tradingview.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.
+          </a>
+        </figcaption>
+      </figure>
+      <div className="tools" role="group" aria-label="Visualizzazione grafico">
+        {controls.map(([key, label, Icon]) => (
+          <button
+            key={key}
+            aria-pressed={options[key]}
+            onClick={() => change({ [key]: !options[key] })}
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+        <button onClick={() => engine.current?.reset()}>
+          <RotateCcw />
+          Reset
+        </button>
+      </div>
+    </>
+  );
+}
