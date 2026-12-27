@@ -1,4 +1,10 @@
-import { StrictMode, useState, useEffect, type ReactNode } from "react";
+import {
+  StrictMode,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   ChartNoAxesCombined,
@@ -21,7 +27,9 @@ import {
   type Options,
 } from "./chart/options";
 import { periods } from "./market/kraken";
+import { useBook, type Library } from "./drawing/useBook";
 import "./style.css";
+import "./drawing/drawing.css";
 
 const navigation = {
   grafico: [ChartNoAxesCombined, "Grafico"],
@@ -40,15 +48,27 @@ function Metrics() {
     </div>
   );
 }
-function Chart({ options, change }: ChartProps) {
+function Chart({
+  options,
+  change,
+  library,
+}: ChartProps & { library: Library }) {
   return (
     <section className="chart" aria-label="Grafico">
-      <MarketChart key={options.period} options={options} change={change} />
-      <details
-        open={options.expanded}
-        onToggle={(event) => change({ expanded: event.currentTarget.open })}
-      >
-        <summary>
+      <MarketChart
+        library={library}
+        key={options.period}
+        options={options}
+        change={change}
+      />
+      <details open={options.expanded}>
+        <summary
+          onClick={(event) => {
+            // Il toggle nativo è asincrono: conservare l'altezza del grafico anche con reload immediato.
+            event.preventDefault();
+            change({ expanded: !options.expanded });
+          }}
+        >
           <Wallet />
           Portafoglio
           <ChevronDown />
@@ -160,11 +180,12 @@ function Preferences({ options, change }: ChartProps) {
   );
 }
 function App() {
+  const library = useBook();
   const [options, setOptions] = useState(readOptions);
   function change(patch: Partial<Options>) {
     setOptions((prev) => ({ ...prev, ...patch }));
   }
-  useEffect(() => storeOptions(options), [options]);
+  useLayoutEffect(() => storeOptions(options), [options]);
   const [page, setPage] = useState(() => route(location.hash));
   useEffect(() => {
     function navigate() {
@@ -208,7 +229,7 @@ function App() {
           </div>
         )}
         {page === "grafico" ? (
-          <Chart options={options} change={change} />
+          <Chart library={library} options={options} change={change} />
         ) : page === "portafoglio" ? (
           <Portfolio />
         ) : (

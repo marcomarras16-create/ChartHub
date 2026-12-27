@@ -18,6 +18,11 @@ import {
 } from "../market/kraken";
 import { watchMarket, type Market } from "../market/feed";
 import { dates, formatPrice, mountChart } from "./engine";
+import { Toolbar, HistoryButtons } from "../drawing/Toolbar";
+import { Layer } from "../drawing/Layer";
+import { Editor } from "../drawing/Editor";
+import { useDrawings } from "../drawing/useDrawings";
+import type { Library } from "../drawing/useBook";
 import type { ChartProps } from "./options";
 
 const displayPercent = new Intl.NumberFormat("it-IT", {
@@ -68,7 +73,12 @@ const controls = [
   ["log", "Scala log", ChartSpline],
 ] as const;
 
-export function MarketChart({ options, change }: ChartProps) {
+export function MarketChart({
+  options,
+  change,
+  library,
+}: ChartProps & { library: Library }) {
+  const ui = useDrawings(library);
   const { period, zone } = options;
   const [market, setMarket] = useState<Market>({ status: "Connessione" });
   const [attempt, retry] = useState(0);
@@ -177,6 +187,7 @@ export function MarketChart({ options, change }: ChartProps) {
         )}
         <div className="canvas-wrap">
           <div className="canvas" ref={host} />
+          <Layer engine={engine} ui={ui} zone={zone} />
           {!bars.length && (
             <div className="empty">
               <CloudOff />
@@ -224,21 +235,35 @@ export function MarketChart({ options, change }: ChartProps) {
           </a>
         </figcaption>
       </figure>
-      <div className="tools" role="group" aria-label="Visualizzazione grafico">
-        {controls.map(([key, label, Icon]) => (
-          <button
-            key={key}
-            aria-pressed={options[key]}
-            onClick={() => change({ [key]: !options[key] })}
-          >
-            <Icon />
-            {label}
+      {library.error && (
+        <span role="alert" className="drawing-error">
+          {library.error}
+        </span>
+      )}
+      {ui.editor && <Editor ui={ui} zone={zone} />}
+      <div className="chart-actions">
+        <Toolbar ui={ui} ready={bars.length > 0} />
+        <div
+          className="tools view-tools"
+          role="group"
+          aria-label="Visualizzazione grafico"
+        >
+          {controls.map(([key, label, Icon]) => (
+            <button
+              key={key}
+              aria-pressed={options[key]}
+              onClick={() => change({ [key]: !options[key] })}
+            >
+              <Icon />
+              {label}
+            </button>
+          ))}
+          <button onClick={() => engine.current?.reset()}>
+            <RotateCcw />
+            Reset
           </button>
-        ))}
-        <button onClick={() => engine.current?.reset()}>
-          <RotateCcw />
-          Reset
-        </button>
+          <HistoryButtons ui={ui} />
+        </div>
       </div>
     </>
   );
