@@ -132,7 +132,7 @@ export function mountChart(
   });
 
   // La primitiva notifica anche le modifiche della scala verticale e dell'autoscala.
-  let notify: (() => void) | undefined;
+  const listeners = new Set<() => void>();
   let frame = 0;
   let labels: ISeriesPrimitiveAxisView[] = [];
   let invalidate: (() => void) | undefined;
@@ -141,10 +141,10 @@ export function mountChart(
       invalidate = requestUpdate;
     },
     updateAllViews() {
-      if (notify && !frame)
+      if (listeners.size && !frame)
         frame = requestAnimationFrame(() => {
           frame = 0;
-          notify?.();
+          listeners.forEach((listener) => listener());
         });
     },
     priceAxisViews: () => labels,
@@ -194,10 +194,10 @@ export function mountChart(
     reset,
     view,
     onView(callback: () => void) {
-      notify = callback;
+      listeners.add(callback);
       callback();
       return () => {
-        notify = undefined;
+        listeners.delete(callback);
       };
     },
     setLabels(items: Drawing[]) {
@@ -223,7 +223,7 @@ export function mountChart(
       invalidate?.();
     },
     remove() {
-      notify = undefined;
+      listeners.clear();
       cancelAnimationFrame(frame);
       chart.remove();
     },

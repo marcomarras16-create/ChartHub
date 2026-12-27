@@ -157,8 +157,7 @@ for (const [width, height] of [
 ] as const) {
   test("controlli touch e tastiera ridotta " + width, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    if (process.env.SCREENSHOTS && [390, 1024, 1440].includes(width))
-      await example(page);
+    if ([390, 1024, 1440].includes(width)) await example(page);
     else await create(page);
     await expect(page.locator(".position")).toBeVisible();
     expect(
@@ -191,3 +190,103 @@ for (const [width, height] of [
     await expect(page.getByRole("navigation")).toBeVisible();
   });
 }
+for (const [width, height] of [
+  [390, 844],
+  [1024, 768],
+  [1440, 900],
+] as const) {
+  test("grafico, selezione prezzo e marcatori " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await example(page);
+    await page.getByRole("link", { name: "Grafico" }).click();
+    const markers = page.locator("[data-trade]");
+    await expect(markers).toHaveCount(3);
+    await expect(markers.locator("text")).toHaveText(["BUY", "BUY", "SELL"]);
+    const id = await markers.last().getAttribute("data-trade");
+    await expect(page.locator(".metrics")).toContainText("€120,00");
+    await capture(page, "Grafico");
+    if (width === 390) await visibleControl(button(page, "Vendita"));
+    await button(page, "Dal grafico").scrollIntoViewIfNeeded();
+    await visibleControl(button(page, "Dal grafico"));
+    await visibleControl(button(page, "Vendita"));
+    await button(page, "Dal grafico").tap();
+    const picker = page.locator(".trade-picker");
+    const r = (await picker.boundingBox())!;
+    await picker.tap({
+      position: {
+        x: Math.round(r.width * 0.68),
+        y: Math.round(r.height * 0.45),
+      },
+    });
+    const form = dialog(page);
+    await expect(form.locator(".reference")).toContainText("Chiusura");
+    await expect(form.getByLabel("Riferimento BTC")).toHaveValue(
+      /^\d+\.\d{2}$/,
+    );
+    await expect(form.getByLabel("Prezzo per quota")).toHaveValue("");
+    await form.getByLabel("Quantità").fill("2");
+    await form.getByLabel("Prezzo per quota").fill("7");
+    await save(page, "Registra acquisto");
+    await expect(markers).toHaveCount(4);
+    await page.reload();
+    await expect(markers).toHaveCount(4);
+    await button(page, "Scala log").click();
+    await expect(page.locator('[data-trade="' + id + '"] text')).toHaveText(
+      "SELL",
+    );
+    await page.getByRole("link", { name: "Portafoglio" }).click();
+    await button(page, "Vendite").click();
+    await page.locator("li .trade-row").click();
+    await button(form, "Elimina").click();
+    await save(page, "Conferma eliminazione");
+    await page.getByRole("link", { name: "Grafico" }).click();
+    await expect(markers).toHaveCount(3);
+    await expect(page.locator('[data-trade="' + id + '"]')).toHaveCount(0);
+  });
+}
+test("due ETP indipendenti, quotazione manuale e modifiche locali senza rete", async ({
+  page,
+  context,
+}) => {
+  await example(page);
+  await context.setOffline(true);
+  await button(page, "Nuovo ETP").click();
+  await page.getByLabel("Nome ETP").fill("Secondo ETP");
+  await page.getByLabel("Valuta").selectOption("USD");
+  await save(page, "Salva ETP");
+  await expect(page.locator(".quote")).toContainText("non disponibile");
+  await trade(page, "Acquisto", "2", "4.25", "10", "");
+  await expect(page.locator(".values")).toContainText("Capitale residuo$9,50");
+  await expect(page.locator(".values")).toContainText("Valore posizione—");
+  await page
+    .getByLabel("Strumento")
+    .selectOption({ label: "ETP Bitcoin · TEST · EUR" });
+  await expect(page.locator(".values")).toContainText(
+    "Valore posizione€120,00",
+  );
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.locator(".values")).toContainText("Capitale residuo$9,50");
+  await page.getByRole("link", { name: "Grafico" }).click();
+  await expect(page.locator("[data-trade]")).toHaveCount(3);
+});
+test("conflitto IndexedDB fra schede senza perdita di dati", async ({
+  page,
+  context,
+}) => {
+  await button(page, "Saldo iniziale").click();
+  await page.getByLabel("Quantità").fill("0.05");
+  await page.getByLabel("Costo attribuito").fill("2000");
+  const second = await context.newPage();
+  await fixture(second);
+  await second.goto("./#portafoglio");
+  await create(second);
+  await button(page, "Salva saldo").click();
+  await expect(page.getByRole("alert")).toContainText("altra scheda");
+  await page.reload();
+  await expect(page.getByLabel("Strumento")).toHaveValue(
+    await second.getByLabel("Strumento").inputValue(),
+  );
+  await button(page, "BTC diretto").click();
+  await expect(page.locator("li")).toHaveCount(0);
+});

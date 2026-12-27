@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChartColumn,
   Grid2x2,
@@ -16,7 +16,9 @@ import {
   isCurrent,
   type Candle,
 } from "../market/kraken";
-import { type Market } from "../market/feed";
+import { Markers } from "../ledger/Markers";
+import { ChartPortfolio } from "../ledger/ChartPortfolio";
+import type { Account } from "../ledger/useLedger";
 import { dates, formatPrice, mountChart } from "./engine";
 import { Toolbar, HistoryButtons } from "../drawing/Toolbar";
 import { Layer } from "../drawing/Layer";
@@ -77,10 +79,23 @@ export function MarketChart({
   options,
   change,
   library,
-  market,
+  account,
   retry,
-}: ChartProps & { library: Library; market: Market; retry: () => void }) {
+}: ChartProps & { library: Library; account: Account; retry: () => void }) {
   const ui = useDrawings(library);
+  const market = account.market;
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (!picking) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPicking(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [picking]);
+  useEffect(() => {
+    if (ui.mode || ui.editor || !options.expanded) setPicking(false);
+  }, [ui.mode, ui.editor, options.expanded]);
   const { period, zone } = options;
   const [cursor, inspect] = useState<Candle>();
   const host = useRef<HTMLDivElement>(null);
@@ -126,7 +141,7 @@ export function MarketChart({
   useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
 
   return (
-    <>
+    <section className="chart" aria-label="Grafico">
       <div className="market-top">
         <h1 title="Ultimo prezzo BTC/USD">
           {last ? "$" + formatPrice(last.close) : "BTC/USD"}
@@ -186,6 +201,21 @@ export function MarketChart({
         )}
         <div className="canvas-wrap">
           <div className="canvas" ref={host} />
+          <Markers
+            engine={engine}
+            zone={zone}
+            bars={bars}
+            trades={account.book.trades}
+            instruments={account.book.instruments}
+            pick={
+              picking
+                ? (point) => {
+                    setPicking(false);
+                    account.open({ kind: "trade", type: "BUY", point });
+                  }
+                : undefined
+            }
+          />
           <Layer engine={engine} ui={ui} zone={zone} />
           {!bars.length && (
             <div className="empty">
@@ -264,6 +294,22 @@ export function MarketChart({
           <HistoryButtons ui={ui} />
         </div>
       </div>
-    </>
+      <ChartPortfolio
+        account={account}
+        options={options}
+        change={change}
+        picking={picking}
+        canPick={!!bars.length}
+        togglePick={() => {
+          ui.cancel();
+          setPicking(!picking);
+        }}
+        start={(type) => {
+          ui.cancel();
+          setPicking(false);
+          account.open({ kind: "trade", type });
+        }}
+      />
+    </section>
   );
 }

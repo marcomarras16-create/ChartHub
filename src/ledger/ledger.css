@@ -278,11 +278,22 @@ button.buy {
   }
 }
 @media (max-width: 740px) and (min-height: 501px), (max-width: 599px) {
-  html {
-    scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  /* Riserva una riga alla navigazione, anche quando si scorre fino all'ultima voce. */
+  #root {
+    height: 100dvh;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   main {
-    padding-bottom: 76px;
+    min-height: 0;
+    padding-bottom: 0;
+    overflow-y: auto;
+    scroll-padding: 8px;
+  }
+  main > * {
+    flex-shrink: 0;
+  }
+  main > .chart {
+    flex: 1 0 auto;
   }
 }
 html:has(.ledger-dialog[open]) {
@@ -426,5 +437,114 @@ body:has(.ledger-dialog[open]) nav {
   }
   .ledger-foot {
     padding-top: 5px;
+  }
+}
+.operations-head .switch {
+  min-width: min(100%, 285px);
+}
+.portfolio .headings button {
+  justify-content: start;
+  font-size: 12px;
+}
+.instrument button {
+  min-width: 44px;
+}
+@media (max-width: 480px) {
+  .instrument button:last-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .instrument button:last-child svg {
+    width: 20px;
+  }
+}
+summary span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+summary svg {
+  flex-shrink: 0;
+}
+.strip-buttons,
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pick {
+  border: var(--line);
+  font-size: 14px;
+  justify-content: center;
+}
+.strip-buttons .ledger-actions button {
+  min-width: 110px;
+}
+.metrics div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.metrics div:last-child strong.loss {
+  color: #ff8194;
+}
+.metrics div:last-child strong:not(.loss, .gain) {
+  color: white;
+}
+.trade-markers,
+.trade-picker {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.trade-picker {
+  z-index: 4;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+@media (max-width: 940px) {
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .strip-buttons .ledger-actions {
+    flex: 1;
+  }
+  .strip-buttons .ledger-actions button {
+    min-width: 0;
+  }
+}
+@media (max-width: 740px) {
+  .metrics strong {
+    font-size: 16px;
+  }
+  .strip-buttons,
+  .strip-buttons .ledger-actions {
+    gap: 5px;
+  }
+  .strip-buttons button {
+    font-size: 13px;
+    padding: 4px 7px;
+    gap: 4px;
+  }
+  .strip-buttons svg {
+    width: 16px;
+  }
+}
+@media (max-width: 740px) {
+  .chart:has(details[open]) .canvas-wrap {
+    min-height: 180px;
+  }
+  .chart:has(details[open]) {
+    gap: 5px;
+  }
+  .chart:has(details[open]) figure {
+    gap: 4px;
   }
 }

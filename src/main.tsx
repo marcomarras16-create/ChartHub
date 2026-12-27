@@ -10,7 +10,6 @@ import {
   ChartNoAxesCombined,
   Wallet,
   Settings,
-  ChevronDown,
   Database,
   SlidersHorizontal,
   Bitcoin,
@@ -25,13 +24,13 @@ import {
   type Options,
 } from "./chart/options";
 import { periods } from "./market/kraken";
-import { useBook, type Library } from "./drawing/useBook";
+import { useBook } from "./drawing/useBook";
 import "./style.css";
 import "./drawing/drawing.css";
 import "./ledger/ledger.css";
 import { Portfolio } from "./ledger/Portfolio";
 import { LedgerEditor } from "./ledger/Editor";
-import { useLedger, type Account } from "./ledger/useLedger";
+import { useLedger } from "./ledger/useLedger";
 import { watchMarket, type Market } from "./market/feed";
 
 const navigation = {
@@ -39,56 +38,6 @@ const navigation = {
   portafoglio: [Wallet, "Portafoglio"],
   impostazioni: [Settings, "Impostazioni"],
 } as const;
-function Metrics() {
-  return (
-    <div className="metrics">
-      {["PMC BTC", "Valore posizione", "P/L"].map((label) => (
-        <div key={label}>
-          {label}
-          <strong>—</strong>
-        </div>
-      ))}
-    </div>
-  );
-}
-function Chart({
-  options,
-  change,
-  library,
-  account,
-  retry,
-}: ChartProps & { library: Library; account: Account; retry: () => void }) {
-  return (
-    <section className="chart" aria-label="Grafico">
-      <MarketChart
-        library={library}
-        market={account.market}
-        retry={retry}
-        key={options.period}
-        options={options}
-        change={change}
-      />
-      <details open={options.expanded}>
-        <summary
-          onClick={(event) => {
-            // Il toggle nativo è asincrono: conservare l'altezza del grafico anche con reload immediato.
-            event.preventDefault();
-            change({ expanded: !options.expanded });
-          }}
-        >
-          <Wallet />
-          Portafoglio
-          <ChevronDown />
-        </summary>
-        <div className="strip">
-          <Metrics />
-          <a href="#portafoglio">Apri portafoglio</a>
-        </div>
-      </details>
-    </section>
-  );
-}
-
 function Panel({
   icon: Icon,
   title,
@@ -226,14 +175,15 @@ function App() {
           })}
         </nav>
       </header>
-      <main>
+      <main key={page}>
         {page !== "grafico" && (
           <div className="heading">
             <h1>{navigation[page][1]}</h1>
           </div>
         )}
         {page === "grafico" ? (
-          <Chart
+          <MarketChart
+            key={options.period}
             account={account}
             retry={() => retry((n) => n + 1)}
             library={library}
