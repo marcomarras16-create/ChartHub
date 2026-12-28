@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { periods } from "../market/kraken";
+import { exchangeDay } from "../market/exchange";
+import { intervals, periods } from "../market/kraken";
 import { names, validDrawing, validStyle, type Tool } from "../drawing/model";
 import { initial, validate } from "../ledger/model";
 
@@ -35,7 +36,18 @@ const common = {
   quantityDecimal: z.string(),
   note: z.string(),
   referenceBtcUsdDecimal: z.string().optional(),
-  referenceType: z.enum(["chart", "manual"]).optional(),
+  referenceType: z.enum(["chart", "manual", "kraken"]).optional(),
+  btcSource: z
+    .strictObject({
+      origin: z.enum(["feed", "cache", "archive", "rest"]),
+      period: z.enum(periods.filter((p) => p !== "1M")),
+      edge: z.enum(["open", "close"]),
+      asOfUtc: utc,
+    })
+    .optional(),
+  fxSource: z
+    .strictObject({ provider: z.literal("ECB"), date: z.iso.date() })
+    .optional(),
   fxUsdPerEurDecimal: z.string().optional(),
 };
 const entry = z.discriminatedUnion("type", [
@@ -148,6 +160,29 @@ export function check(value: unknown): Backup {
     throw new Error("Disegni duplicati.");
   if (data.ledger.some((t) => !!t.referenceBtcUsdDecimal !== !!t.referenceType))
     throw new Error("Riferimento BTC incompleto.");
+  for (const t of data.ledger) {
+    if ((t.referenceType === "kraken") !== !!t.btcSource)
+      throw new Error("Fonte BTC incompleta.");
+    if (t.btcSource) {
+      const { period, origin, edge, asOfUtc } = t.btcSource;
+      const duration = intervals[period] * 60000;
+      const start =
+        Date.parse(asOfUtc) - (edge === "close" ? duration - 1000 : 0);
+      const offset = Date.parse(t.occurredAtUtc) - start;
+      if (
+        offset < 0 ||
+        offset >= duration ||
+        (origin === "archive" && period !== "1D")
+      )
+        throw new Error("Riferimento BTC fuori intervallo.");
+    }
+    if (t.fxSource) {
+      const gap =
+        Date.parse(exchangeDay(t.occurredAtUtc)) - Date.parse(t.fxSource.date);
+      if (!t.fxUsdPerEurDecimal || gap < 0 || gap > 7 * 86400000)
+        throw new Error("Cambio storico incoerente.");
+    }
+  }
   validate({
     revision: 0,
     instruments: data.instruments,

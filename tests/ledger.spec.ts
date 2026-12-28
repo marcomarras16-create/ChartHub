@@ -27,6 +27,8 @@ async function trade(
   await form.getByLabel("Quantità").fill(q);
   await form.getByLabel("Prezzo per quota").fill(p);
   await form.getByLabel("Commissioni").fill("1");
+  if (!ref)
+    await expect(button(form, "Registra " + side.toLowerCase())).toBeEnabled();
   await form.getByLabel("Riferimento BTC").fill(ref);
   await save(page, "Registra " + side.toLowerCase());
 }
@@ -226,9 +228,10 @@ for (const [width, height] of [
       },
     });
     const form = dialog(page);
-    await expect(form.locator(".reference")).toContainText("Chiusura");
+    await expect(form.locator(".reference").first()).toContainText("Chiusura");
+    await expect(form).toContainText("Kraken ·");
     await expect(form.getByLabel("Riferimento BTC")).toHaveValue(
-      /^\d+\.\d{2}$/,
+      /^\d+(?:\.\d+)?$/,
     );
     await expect(form.getByLabel("Prezzo per quota")).toHaveValue("");
     await form.getByLabel("Quantità").fill("2");

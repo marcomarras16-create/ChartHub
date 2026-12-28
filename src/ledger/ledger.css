@@ -555,3 +555,21 @@ summary small {
   color: var(--muted);
   font-size: 11px;
 }
+.ledger-fields .source {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.source a {
+  display: inline;
+  font-size: inherit;
+  text-decoration: underline;
+  padding: 0;
+}
+.source button,
+.complete-references {
+  display: block;
+  color: var(--mint);
+  font-size: 14px;
+  border: var(--line);
+  margin: 6px 0;
+}
