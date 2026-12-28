@@ -189,7 +189,14 @@ export function MarketChart({
             "Nessun dato ricevuto"
           )}
         </span>
-        {status !== "Live" && snapshot && <b>Ultimo dato · non live</b>}
+        {status !== "Live" && snapshot && (
+          <b>
+            {status === "Offline"
+              ? "Dato salvato · non aggiornato"
+              : "Ultimo dato"}{" "}
+            · non live
+          </b>
+        )}
         {market.cacheError && <span>Cache non disponibile</span>}
         {market.historyError && <span>Storico Kraken non disponibile</span>}
         {(status === "Errore" || status === "In ritardo") && (

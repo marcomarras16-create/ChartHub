@@ -1,3 +1,4 @@
+import { Offline } from "./Offline";
 import { useState, type ReactNode } from "react";
 import {
   Clock,
@@ -218,6 +219,7 @@ export default function Preferences({
             })}
           </div>
         </Panel>
+        <Offline />
       </div>
     </div>
   );

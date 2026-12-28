@@ -1,5 +1,7 @@
 {
   "name": "ChartHub",
+  "id": "./",
+  "description": "Grafico BTC/USD, disegni e portafoglio personale locale",
   "short_name": "ChartHub",
   "lang": "it",
   "start_url": "./",

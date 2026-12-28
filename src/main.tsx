@@ -1,3 +1,4 @@
+import { startPwa } from "./local/pwa";
 import {
   StrictMode,
   useState,
@@ -163,6 +164,7 @@ function App({ saved }: { saved?: SavedSettings }) {
     </>
   );
 }
+startPwa();
 const root = createRoot(document.getElementById("root")!);
 void readSettings()
   .catch(() => undefined)
