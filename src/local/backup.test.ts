@@ -94,3 +94,37 @@ it("blocca JSON corrotto, proprietà pericolose e file troppo grandi", () => {
   ])
     expect(() => decode(input)).toThrow();
 });
+
+it("conserva le fonti della stima ETP e rifiuta metadati senza valore o fuori intervallo", () => {
+  const etp = {
+    ...initial.instruments[1]!,
+    id: crypto.randomUUID(),
+    kind: "ETP",
+  };
+  const entry = {
+    ...buy,
+    instrumentId: etp.id,
+    referenceType: "kraken",
+    referenceBtcUsdDecimal: "62500.5",
+    btcSource: { origin: "archive", period: "1D", edge: "open", asOfUtc: date },
+    fxUsdPerEurDecimal: "1.1234",
+    fxSource: { provider: "ECB", date: "2025-02-28" },
+  };
+  const file = {
+    ...sample,
+    instruments: [...initial.instruments, etp],
+    ledger: [entry],
+  };
+  expect(decode(JSON.stringify(file))).toEqual(file);
+  for (const patch of [
+    { referenceType: "manual" },
+    { btcSource: undefined },
+    { btcSource: { ...entry.btcSource, asOfUtc: "2025-02-01T00:00:00.000Z" } },
+    { fxSource: { provider: "ECB", date: "2025-03-02" } },
+    { fxUsdPerEurDecimal: undefined },
+  ]) {
+    expect(() =>
+      check({ ...file, ledger: [{ ...entry, ...patch }] }),
+    ).toThrow();
+  }
+});

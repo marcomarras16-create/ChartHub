@@ -12,6 +12,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { ChartNoAxesCombined, Wallet, Settings, Bitcoin } from "lucide-react";
 import { route, pages } from "./routes";
+import { useFullscreen } from "./chart/useFullscreen";
 import { MarketChart } from "./chart/MarketChart";
 import { readOptions, type Options } from "./chart/options";
 
@@ -71,6 +72,7 @@ function App({ saved }: { saved?: SavedSettings }) {
       );
   }
   const [page, setPage] = useState(() => route(location.hash));
+  const fullscreen = useFullscreen(page === "grafico");
   const [feed, setFeed] = useState<{
     period: Options["period"];
     market: Market;
@@ -137,6 +139,7 @@ function App({ saved }: { saved?: SavedSettings }) {
         {page === "grafico" ? (
           <MarketChart
             key={options.period}
+            fullscreen={fullscreen}
             light={light}
             account={account}
             simulation={simulation}

@@ -1,3 +1,4 @@
+import { editLast, dragDrawing } from "./gestures";
 import { test, expect, type Page } from "@playwright/test";
 import { fixture } from "./provider";
 const btn = (page: Page, name: string) =>
@@ -56,6 +57,11 @@ test("tema sistema, scala, visibilità, intervalli e stili persistono e si appli
   await expect(page.locator(".ohlc")).toContainText("Vol");
   await btn(page, "Livello").tap();
   await page.locator(".draw-layer").tap();
+  await expect(page.locator("[data-kind=level] line").first()).toHaveAttribute(
+    "stroke",
+    "#ff4058",
+  );
+  await editLast(page, "Livello");
   await page.getByLabel("Testo", { exact: true }).fill("Prova");
   await btn(page, "Salva").tap();
   const line = page.locator("[data-kind=level] line").first();
@@ -132,28 +138,18 @@ for (const [width, height] of [
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.getByRole("link", { name: "Grafico" }).tap();
-      const layer = page.locator(".draw-layer");
-      async function point(x: number, y: number) {
-        const box = (await layer.boundingBox())!;
-        await layer.tap({
-          position: {
-            x: Math.round(box.width * x),
-            y: Math.round(box.height * y),
-          },
-        });
-      }
       await btn(page, "Altro").tap();
       await btn(page, "Rettangolo").tap();
-      await point(0.08, 0.51);
-      await point(0.42, 0.71);
+      await dragDrawing(page, 0.08, 0.51, 0.42, 0.71);
+      await editLast(page, "Rettangolo");
       await page.getByLabel("Opacità").fill("28");
       await btn(page, "Salva").tap();
       const rect = page.locator("[data-kind=rectangle] rect");
       await expect(rect).toHaveAttribute("fill-opacity", "0.28");
       await btn(page, "Altro").tap();
       await btn(page, "Fibonacci").tap();
-      await point(0.5, 0.82);
-      await point(0.86, 0.14);
+      await dragDrawing(page, 0.5, 0.82, 0.86, 0.14);
+      await editLast(page, "Fibonacci");
       await page.getByLabel("Prezzo A USD").fill("61000");
       await page.getByLabel("Prezzo B USD").fill("67000");
       await btn(page, "Inverti A e B").tap();
@@ -164,7 +160,10 @@ for (const [width, height] of [
       await expect(levels).toHaveCount(6);
       await expect(mid).toHaveAttribute("data-price", "64708");
       await btn(page, "Annulla modifica").tap();
+      await expect(levels).toHaveCount(7);
+      await btn(page, "Annulla modifica").tap();
       await expect(levels).toHaveCount(0);
+      await btn(page, "Ripristina modifica").tap();
       await btn(page, "Ripristina modifica").tap();
       await btn(page, "Scala log").tap();
       await page.reload();

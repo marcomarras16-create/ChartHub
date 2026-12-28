@@ -48,6 +48,7 @@ export function update(interval = 1440, close = 67000) {
   });
 }
 export async function fixture(page: Page) {
+  await page.route("https://cdn.jsdelivr.net/**", (r) => r.abort());
   await page.clock.setFixedTime(new Date(today + 15000));
   await page.route("https://api.kraken.com/**", (route) => {
     const interval = Number(

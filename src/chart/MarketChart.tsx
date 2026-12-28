@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ChartColumn,
+  Maximize,
+  Minimize,
   Grid2x2,
   RotateCcw,
   ChartSpline,
@@ -23,6 +25,7 @@ import { Layer } from "../drawing/Layer";
 import { Editor } from "../drawing/Editor";
 import { useDrawings } from "../drawing/useDrawings";
 import type { Library } from "../drawing/useBook";
+import type { useFullscreen } from "./useFullscreen";
 import type { ChartProps } from "./options";
 
 const displayPercent = new Intl.NumberFormat("it-IT", {
@@ -75,6 +78,7 @@ const controls = [
 
 export function MarketChart({
   light,
+  fullscreen,
   options,
   change,
   library,
@@ -83,12 +87,15 @@ export function MarketChart({
   retry,
 }: ChartProps & {
   light: boolean;
+  fullscreen: ReturnType<typeof useFullscreen>;
   library: Library;
   account: Account;
   simulation: Simulation;
   retry: () => void;
 }) {
   const ui = useDrawings(library);
+  const { active } = fullscreen;
+  const screenLabel = active ? "Esci da schermo intero" : "Schermo intero";
   const market = account.market;
   const [picking, setPicking] = useState(false);
   useEffect(() => {
@@ -143,7 +150,10 @@ export function MarketChart({
   useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
 
   return (
-    <section className="chart" aria-label="Grafico">
+    <section
+      className={active ? "chart immersive" : "chart"}
+      aria-label="Grafico"
+    >
       <div className="market-top">
         <h1 title="Ultimo prezzo BTC/USD">
           {last ? "$" + formatPrice(last.close) : "BTC/USD"}
@@ -335,24 +345,36 @@ export function MarketChart({
             Reset
           </button>
           <HistoryButtons ui={ui} />
+          <button
+            title={screenLabel}
+            aria-label={screenLabel}
+            onClick={() => {
+              setPicking(false);
+              fullscreen.toggle();
+            }}
+          >
+            {active ? <Minimize /> : <Maximize />}
+          </button>
         </div>
       </div>
-      <ChartPortfolio
-        account={account}
-        options={options}
-        change={change}
-        picking={picking}
-        canPick={!!bars.length}
-        togglePick={() => {
-          ui.cancel();
-          setPicking(!picking);
-        }}
-        start={(type) => {
-          ui.cancel();
-          setPicking(false);
-          account.open({ kind: "trade", type });
-        }}
-      />
+      {!active && (
+        <ChartPortfolio
+          account={account}
+          options={options}
+          change={change}
+          picking={picking}
+          canPick={!!bars.length}
+          togglePick={() => {
+            ui.cancel();
+            setPicking(!picking);
+          }}
+          start={(type) => {
+            ui.cancel();
+            setPicking(false);
+            account.open({ kind: "trade", type });
+          }}
+        />
+      )}
     </section>
   );
 }

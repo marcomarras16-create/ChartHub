@@ -2,6 +2,7 @@ import {
   CandlestickSeries,
   ColorType,
   CrosshairMode,
+  TrackingModeExitMode,
   HistogramSeries,
   PriceScaleMode,
   TickMarkType,
@@ -92,6 +93,7 @@ export function mountChart(
     },
     rightPriceScale: { borderColor: "#223345", minimumWidth: 76 },
     timeScale: {
+      lockVisibleTimeRangeOnResize: true,
       timeVisible: intervals[period] < 1440,
       secondsVisible: false,
       rightOffset: 4,
@@ -111,9 +113,35 @@ export function mountChart(
       horzLine: { color: "#95b9de" },
       vertLine: { color: "#95b9de" },
     },
-    handleScroll: { vertTouchDrag: false },
-    handleScale: { pinch: true },
+    trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
+    // Anche l’asse prezzi consulta vertTouchDrag per distinguere il gesto
+    // dallo scorrimento della pagina. Il motore gestisce entrambe le scale.
+    handleScroll: { vertTouchDrag: true, horzTouchDrag: true },
+    handleScale: {
+      pinch: true,
+      axisPressedMouseMove: { time: true, price: true },
+    },
   });
+  function cancelTouch(event: TouchEvent) {
+    // Lightweight Charts 5.4 interroga touchend per liberare il puntatore.
+    // Una sospensione con touchcancel altrimenti assorbe il gesto successivo.
+    if (
+      event.target instanceof HTMLCanvasElement &&
+      event.changedTouches.length
+    ) {
+      const end = new Event("touchend", { bubbles: true });
+      event.target.dispatchEvent(
+        Object.assign(end, {
+          touches: event.touches,
+          changedTouches: event.changedTouches,
+          targetTouches: event.targetTouches,
+        }),
+      );
+    }
+    chart.clearCrosshairPosition();
+    inspect();
+  }
+  element.addEventListener("touchcancel", cancelTouch);
   const candles = chart.addSeries(CandlestickSeries, {
     upColor,
     downColor,
@@ -263,6 +291,7 @@ export function mountChart(
       invalidate?.();
     },
     remove() {
+      element.removeEventListener("touchcancel", cancelTouch);
       listeners.clear();
       cancelAnimationFrame(frame);
       chart.remove();

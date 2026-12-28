@@ -79,9 +79,7 @@ export function Toolbar({ ui, ready }: { ui: DrawingUI; ready: boolean }) {
             Annulla
           </button>
           <span>
-            {mode === "select"
-              ? "Seleziona un disegno"
-              : names[mode] + (ui.first ? " · Punto B" : "")}
+            {mode === "select" ? "Seleziona un disegno" : names[mode]}
           </span>
         </>
       ) : more ? (

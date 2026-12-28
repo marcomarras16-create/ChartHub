@@ -1,3 +1,5 @@
+import type { BtcSource } from "../market/reference";
+import type { FxSource } from "../market/exchange";
 import Decimal from "decimal.js";
 
 const D = Decimal.clone({ precision: 80 });
@@ -21,7 +23,9 @@ export type Trade = {
   quantityDecimal: string;
   note: string;
   referenceBtcUsdDecimal?: string;
-  referenceType?: "manual" | "chart";
+  referenceType?: "manual" | "chart" | "kraken";
+  btcSource?: BtcSource;
+  fxSource?: FxSource;
   fxUsdPerEurDecimal?: string;
 } & (
   | { type: "BUY" | "SELL"; unitPriceDecimal: string; feeDecimal: string }

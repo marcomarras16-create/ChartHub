@@ -1,3 +1,5 @@
+import { useReferences } from "./useReferences";
+import { exchangeDay } from "../market/exchange";
 import { newId } from "../uuid";
 import { useState } from "react";
 import { Dialog } from "./Dialog";
@@ -218,16 +220,15 @@ function TradeForm({
   const [fee, setFee] = useState(
     trade && trade.type !== "OPEN" ? trade.feeDecimal : "0",
   );
-  const [ref, setRef] = useState(
-    trade?.referenceBtcUsdDecimal ?? point?.priceUsd ?? "",
-  );
-  const [verified, setVerified] = useState(false);
-  const fromChart =
-    !!normalize(ref) &&
-    (normalize(ref) === point?.priceUsd ||
-      (normalize(ref) === trade?.referenceBtcUsdDecimal &&
-        trade?.referenceType === "chart"));
-  const [fx, setFx] = useState(trade?.fxUsdPerEurDecimal ?? "");
+  let iso;
+  try {
+    iso = validTime(time, account, trade?.occurredAtUtc ?? point?.timeUtc);
+  } catch {
+    // L'errore di data viene mostrato anche in fase di conferma.
+  }
+  const references = useReferences(account, i, iso, trade, point);
+  const { btc, fx, ref, chart: fromChart, verified, setVerified } = references;
+  const etp = i.kind === "ETP";
   const [note, setNote] = useState(trade?.note ?? "");
   const currency = i.currency;
   const opening = type === "OPEN";
@@ -261,12 +262,17 @@ function TradeForm({
       updatedAt: now,
       quantityDecimal: normalize(quantity),
       note,
-      fxUsdPerEurDecimal: normalize(fx) || undefined,
+      fxUsdPerEurDecimal:
+        currency === "EUR" ? normalize(fx.value) || undefined : undefined,
+      fxSource: currency === "EUR" ? fx.source : undefined,
+      btcSource: btc.source,
       referenceBtcUsdDecimal: reference,
       referenceType: reference
-        ? fromChart && !verified
-          ? "chart"
-          : "manual"
+        ? btc.source
+          ? "kraken"
+          : fromChart && !verified
+            ? "chart"
+            : "manual"
         : undefined,
       ...(type === "OPEN"
         ? { type, costDecimal: normalize(price) }
@@ -290,6 +296,7 @@ function TradeForm({
       close={() => open(undefined)}
       submit={submit}
       danger={type === "SELL"}
+      waiting={references.pending}
       remove={trade ? () => save({ ...book, trades: other }) : undefined}
       action={
         trade
@@ -325,7 +332,6 @@ function TradeForm({
             setPrice("");
             setFee("0");
             setQuantity("");
-            setFx("");
           }}
         >
           {book.instruments.map((item) => (
@@ -375,13 +381,48 @@ function TradeForm({
       <Input
         label="Riferimento BTC/USD"
         value={ref}
-        set={(value) => {
-          setRef(value);
-          setVerified(false);
-        }}
+        set={references.setRef}
         optional
       />
-      {fromChart && type === "BUY" && i.kind === "ETP" && (
+      {etp && (
+        <div className="reference source" aria-live="polite">
+          {btc.source ? (
+            <>
+              Kraken ·{" "}
+              {
+                {
+                  feed: "grafico",
+                  cache: "cache",
+                  archive: "CSV locale",
+                  rest: "REST",
+                }[btc.source.origin]
+              }{" "}
+              · {btc.source.period} ·{" "}
+              {btc.source.edge === "open" ? "apertura" : "chiusura"} ≈{" "}
+              {btc.source.asOfUtc.slice(0, 19).replace("T", " ")} UTC
+            </>
+          ) : ref ? (
+            fromChart && !verified ? (
+              "Punto del grafico · indicativo"
+            ) : (
+              "BTC/USD manuale"
+            )
+          ) : btc.pending ? (
+            "Ricerca BTC/USD…"
+          ) : btc.failed ? (
+            "BTC/USD storico non disponibile. Inseriscilo manualmente."
+          ) : null}
+          {point && !fromChart && (
+            <button
+              type="button"
+              onClick={() => references.pick(point.priceUsd)}
+            >
+              Usa punto selezionato
+            </button>
+          )}
+        </div>
+      )}
+      {fromChart && type === "BUY" && etp && (
         <label className="verify-btc">
           <input
             type="checkbox"
@@ -392,8 +433,61 @@ function TradeForm({
         </label>
       )}
       {currency === "EUR" && (
-        <Input label="Cambio USD per EUR" value={fx} set={setFx} optional />
+        <>
+          <Input
+            label="Cambio USD per EUR"
+            value={fx.value}
+            set={fx.setManual}
+            optional
+          />
+          {etp && (
+            <div className="reference source" aria-live="polite">
+              {fx.source ? (
+                <>
+                  BCE · {fx.source.date} · ≈ cambio giornaliero
+                  {iso && exchangeDay(iso) !== fx.source.date
+                    ? " precedente"
+                    : ""}{" "}
+                  ·{" "}
+                  <a
+                    href="https://github.com/datasets/euro-exchange-rates"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    DataHub
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href="https://creativecommons.org/licenses/by/4.0/"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    CC BY 4.0
+                  </a>
+                </>
+              ) : fx.value ? (
+                "Cambio manuale"
+              ) : fx.pending ? (
+                "Ricerca cambio BCE…"
+              ) : fx.failed ? (
+                "Cambio storico non disponibile. Inseriscilo manualmente."
+              ) : null}
+            </div>
+          )}
+        </>
       )}
+      {etp &&
+        !references.pending &&
+        iso &&
+        (!normalize(ref) || (currency === "EUR" && !normalize(fx.value))) && (
+          <button
+            className="complete-references"
+            type="button"
+            onClick={references.complete}
+          >
+            Completa riferimenti mancanti
+          </button>
+        )}
       <label className="ledger-note">
         Nota facoltativa
         <textarea

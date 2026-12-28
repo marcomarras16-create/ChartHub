@@ -21,6 +21,7 @@ async function opening(page: Page, ref = "68100", fx = "1,12") {
   await d.getByLabel("Data e ora").fill("2024-03-01T01:00");
   await d.getByLabel("Quantità").fill("1000");
   await d.getByLabel("Costo attribuito").fill("9400");
+  if (!ref) await expect(button(page, "Salva saldo")).toBeEnabled();
   await d.getByLabel("Riferimento BTC").fill(ref);
   await d.getByLabel("Cambio USD").fill(fx);
   await submit(page, "Salva saldo");
@@ -248,6 +249,7 @@ test("un punto dal grafico richiede verifica per il PMC e a prezzi uguali mantie
   await page.getByRole("link", { name: "Grafico" }).click();
   await button(page, "Dal grafico").click();
   await page.locator(".trade-picker").tap();
+  await button(page, "Usa punto selezionato").click();
   const d = form(page);
   await d.getByLabel("Quantità").fill("1");
   await d.getByLabel("Prezzo per quota").fill("10");

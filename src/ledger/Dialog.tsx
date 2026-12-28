@@ -11,6 +11,7 @@ type Props = {
   submit: () => Promise<void>;
   remove?: () => Promise<void>;
   danger?: boolean;
+  waiting?: boolean;
 };
 export function Dialog({
   title,
@@ -21,6 +22,7 @@ export function Dialog({
   submit,
   remove,
   danger,
+  waiting,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
@@ -76,7 +78,7 @@ export function Dialog({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!deleting) void run(submit);
+          if (!deleting && !waiting) void run(submit);
         }}
         onInput={() => setError("")}
       >
@@ -140,7 +142,7 @@ export function Dialog({
               <button
                 type="submit"
                 className={danger ? "sell" : "buy"}
-                disabled={pending}
+                disabled={pending || waiting}
               >
                 <Check />
                 {action}

@@ -1,3 +1,4 @@
+import { editLast, dragDrawing } from "./gestures";
 import { expect, test, type Page } from "@playwright/test";
 import { fixture } from "./provider";
 import type { Book } from "../src/drawing/model";
@@ -24,6 +25,7 @@ async function save(page: Page) {
 async function level(page: Page, value: string, red = false, touch = false) {
   await button(page, "Livello").click();
   await point(page, 0.33, 0.41, touch);
+  await editLast(page, "Livello");
   await page.getByLabel("Prezzo USD").fill(value);
   if (red) await button(page, "Rosso").click();
   await save(page);
@@ -106,6 +108,7 @@ test("nota letterale, blocco e cancellazione reversibile", async ({ page }) => {
   await expect(tag.locator("img")).toHaveCount(0);
   await button(page, "Seleziona disegno").click();
   await tag.click();
+  await button(page, "Chiudi").click();
   await button(page, "Blocca").click();
   await expect(button(page, "Elimina")).toBeDisabled();
   await button(page, "Sblocca").click();
@@ -118,8 +121,8 @@ test("ancore UTC dopo zoom, pan, log, reset, resize, cambio intervallo e reload"
   page,
 }) => {
   await button(page, "Trend").click();
-  await point(page, 0.65, 0.56);
-  await point(page, 0.8, 0.41);
+  await dragDrawing(page, 0.65, 0.56, 0.8, 0.41, false);
+  await editLast(page, "Trend");
   await page.getByLabel("Data A UTC").fill("2024-03-05T00:00");
   await page.getByLabel("Data B UTC").fill("2024-03-13T00:00");
   await page.getByLabel("Prezzo A USD").fill("63000");
@@ -174,16 +177,14 @@ test.describe("puntatore touch", () => {
       await level(page, "65000", false, true);
       await level(page, "68000", true, true);
       await button(page, "Trend").tap();
-      await point(page, 0.25, 0.84, true);
-      await point(page, 0.87, 0.49, true);
-      await save(page);
+      await dragDrawing(page, 0.25, 0.84, 0.87, 0.49);
       await button(page, "Nota").tap();
       await point(page, 0.72, 0.69, true);
       await page.getByLabel("Testo della nota").fill("Zona da monitorare");
       await save(page);
       await button(page, "Misura").tap();
-      await point(page, 0.12, 0.32, true);
-      await point(page, 0.47, 0.23, true);
+      await dragDrawing(page, 0.12, 0.32, 0.47, 0.23);
+      await editLast(page, "Misura");
       await page.getByLabel("Prezzo A USD").fill("0");
       await expect(button(page, "Salva")).toBeDisabled();
       await page.getByLabel("Prezzo A USD").fill("66000");
@@ -210,8 +211,10 @@ test.describe("puntatore touch", () => {
       await button(page, "Seleziona disegno").tap();
       const target = line(page, "level").first();
       const y = Number(await target.getAttribute("y1"));
-      await layer(page).tap({ position: { x: 45, y } });
-      await button(page, "Modifica").tap();
+      // Tocca il tratto libero a destra, lontano dall’area della misura.
+      const x = (await layer(page).boundingBox())!.width * 0.95;
+      await layer(page).tap({ position: { x, y } });
+      await expect(page.getByRole("dialog", { name: "Livello" })).toBeVisible();
       if (process.env.SCREENSHOTS)
         await page.screenshot({
           path: "docs/screenshots/drawing/" + width + "-Editor.png",
@@ -255,14 +258,15 @@ test.describe("puntatore touch", () => {
     await touch("touchEnd", []);
     await expect(layer(page).locator("[data-handle]")).toHaveCount(0);
     await point(page, 0.18, 0.7, true);
-    await point(page, 0.65, 0.3, true);
-    await save(page);
+    await expect(layer(page).locator("[data-id]")).toHaveCount(0);
+    await dragDrawing(page, 0.18, 0.7, 0.65, 0.3);
     const original = (await stored(page)).items[0]!;
     await button(page, "Seleziona disegno").tap();
     const trend = line(page, "trend");
     const x = Number(await trend.getAttribute("x2")),
       y = Number(await trend.getAttribute("y2"));
     await layer(page).tap({ position: { x, y } });
+    await button(page, "Chiudi").tap();
     await expect(layer(page).locator("[data-handle]")).toHaveCount(2);
     await touch("touchStart", [[x, y]]);
     await touch("touchMove", [[x + 40, y + 45]]);

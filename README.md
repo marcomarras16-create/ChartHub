@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kraken per le quotazioni. Nessuna chiave. Il routing con hash e i percorsi relativi supportano la ricarica in sottocartella.
+Aprire l'indirizzo indicato da Vite. Il grafico usa i due endpoint pubblici Kraken. Per gli ETP in euro l’app consulta anche i cambi BCE tramite DataHub e jsDelivr. Nessuna chiave. Il routing con hash e i percorsi relativi supportano la ricarica in sottocartella.
 
 ## Uso del grafico
 
@@ -25,15 +25,19 @@ Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kr
 - Trascinare per scorrere, usare la rotella o due dita per lo zoom, passare il mouse o tenere premuto per ispezionare data e OHLC. A e C indicano apertura e chiusura. La variazione in alto è rispetto all'apertura della candela più recente nell'intervallo scelto.
 - Volume (BTC), griglia e scala logaritmica sono indipendenti. Reset ripristina la finestra più recente e l'autoscala. Intervallo, stato del riepilogo e opzioni di visualizzazione sono salvati in IndexedDB insieme alle altre preferenze.
 
+- Trascinare l’asse prezzi verso l’alto per dilatare e verso il basso per comprimere il grafico, con dito o mouse. Funziona in scala lineare e logaritmica. **Reset** ripristina autoscala e intervallo temporale iniziale.
+- Nell’area delle candele trascinare per scorrere o allargare due dita per lo zoom orizzontale. A dito fermo una pressione prolungata mostra il mirino con prezzo, data e ora nel fuso scelto. Spostare il dito per leggerli, rilasciare per nascondere il mirino. Il mirino non salva disegni.
+- **Schermo intero** nella barra sotto il grafico nasconde navigazione e riepilogo. Dove la Fullscreen API manca o viene rifiutata, la vista occupa l’area disponibile nel browser. Intervalli e disegni restano accessibili. Usare **Esci da schermo intero** per tornare alla vista precedente. La scelta vale per la sessione sul grafico.
+
 ## Impostazioni
 
 - **Scuro**, **Chiaro** e **Sistema** si applicano anche all’area del grafico. Sistema segue le variazioni di tema del dispositivo. Per impostazione iniziale l’app usa Scuro.
 - Scegliere scala, fuso e da uno a cinque intervalli rapidi. Griglia, volume, PMC attuale, simulazione, marcatori, riepilogo portafoglio e disegni hanno comandi indipendenti.
-- In **Stile predefinito** scegliere linea orizzontale o trend, modificare colore, spessore, tratto ed etichetta e premere **Salva stile**. Il livello orizzontale può mostrare il prezzo sull’asse. **Ripristina stile** carica i valori di partenza nell’anteprima. Salvare per applicarli ai prossimi disegni. L’editor del singolo oggetto consente anche di salvarne lo stile come predefinito.
+- In **Stile predefinito** scegliere lo strumento, modificare colore ed eventuali opzioni di tratto, opacità, livelli o etichetta e premere **Salva stile**. Il livello orizzontale può mostrare il prezzo sull’asse. **Ripristina stile** carica i valori di partenza nell’anteprima. Salvare per applicarli ai prossimi disegni. L’editor del singolo oggetto consente anche di salvarne lo stile come predefinito.
 
 ## Backup e ripristino
 
-**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi la cache Kraken, il CSV storico, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
+**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi le cache Kraken e BCE, il CSV storico, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
 
 1. Scegliere **Importa backup** e selezionare un file locale attendibile. Sono accettati JSON UTF-8 fino a 10 MiB con `schemaVersion: 1` e data UTC. L’app convalida i tipi e le proprietà con Zod, verifica ID, collegamenti, stili e decimali, quindi ricalcola l’intero storico per intercettare anche vendite impossibili. Gli ID ripetuti nel file lo rendono invalido.
 2. Confrontare le colonne **Ora**, **File** e **Dopo**. **Unisci** mantiene preferenze e stili predefiniti locali e importa le voci nuove. Identifica gli oggetti per ID e le quotazioni per strumento. Ignora duplicati già presenti e blocca conflitti tra dati diversi con lo stesso ID. Alle nuove operazioni assegna sequenze libere in ordine di origine. A parità di orario le voci locali precedono quelle importate. Operazioni con ID diversi restano distinte.
@@ -51,10 +55,19 @@ Alla prima apertura chiudere eventuali schede della vecchia versione. La version
 - **BTC diretto** ha due registri separati, USD ed EUR. **Nuovo ETP** (il pulsante + su schermi stretti) crea un titolo in EUR o USD con nome e ISIN/ticker facoltativo. Selezionare lo strumento nell'elenco. La matita modifica il titolo. Valuta ed eliminazione sono bloccate finché esistono operazioni o una quotazione.
 - Per una posizione preesistente usare **Saldo iniziale** con data, quantità e costo residuo totale già comprensivo di commissioni. È una voce distinta, unica e precedente agli altri movimenti dello strumento. Non genera un BUY.
 - Con **Acquisto** o **Vendita** inserire l'eseguito nella valuta dello strumento. Convertire prima eventuali commissioni in un'altra valuta. Inserire quantità e prezzi con massimo 8 decimali, punto o virgola, senza separatori delle migliaia. Controllare lordo, commissioni e netto prima di confermare. Si possono registrare riferimenti BTC/USD, cambio storico USD per EUR e note.
-- Nel riepilogo del **Grafico**, **Dal grafico** permette di toccare una candela all'altezza desiderata. L'apertura della barra dà l'istante iniziale. Il prezzo selezionato serve da riferimento modificabile. La chiusura è mostrata a parte e il prezzo eseguito va sempre inserito. I pulsanti Acquisto e Vendita consentono anche la registrazione manuale a mercato irraggiungibile.
+- Nel riepilogo del **Grafico**, **Dal grafico** permette di toccare una candela all'altezza desiderata. L'apertura della barra dà l'istante iniziale. Per gli ETP il riferimento storico ha la precedenza. **Usa punto selezionato** consente di scegliere il prezzo indicativo toccato, da verificare per il PMC. La chiusura è mostrata a parte e il prezzo eseguito va sempre inserito. I pulsanti Acquisto e Vendita consentono anche la registrazione manuale a mercato irraggiungibile.
 - I triangoli BUY e SELL seguono istante UTC e riferimento BTC/USD di ogni movimento, anche dopo zoom o cambio di intervallo. Per BTC in USD, in assenza di riferimento esplicito, vale il prezzo eseguito. Per gli altri strumenti, senza riferimento non appare il marcatore. Toccare il marcatore per modificare l’operazione associata. Le voci fuori campo restano in cronologia. In caso di affollamento si dà priorità alle frecce e si omettono le etichette senza spazio.
 - **Operazioni** mostra la cronologia dello strumento selezionato. Filtrare per lato, toccare **Data** per invertire l'ordine o aprire una riga per modificare o eliminare con conferma. La data segue Roma o UTC secondo le impostazioni. Per un'ora ambigua al ritorno all'ora solare usare UTC.
 - La valutazione BTC in USD usa l'ultimo dato Kraken con stato e orario. Per ETP e BTC in EUR salvare una **Quotazione manuale** con data e ora. Si conserva l'ultimo prezzo inserito, aggiornabile o eliminabile. In mancanza di prezzo, valore e P/L non realizzato restano indisponibili.
+
+### Riferimenti automatici ETP
+
+- Imposta la data e l’ora nel fuso dell’app. L’editor propone BTC/USD e, per titoli in euro, USD per EUR. Controlla la fonte e l’approssimazione ≈. Puoi correggere o svuotare ciascun campo, anche mentre la richiesta è in corso. Cambiando data si aggiornano i riferimenti automatici. Il prezzo eseguito per quota e la quotazione corrente del titolo restano manuali.
+- Per completare una voce già salvata aprila in **Operazioni**, premi **Completa riferimenti mancanti** e controlla i campi prima di **Conferma modifiche**. I riferimenti presenti vengono conservati. **Annulla** scarta la bozza. In assenza di dati puoi salvare la voce incompleta. Il PMC equivalente si aggiorna con i riferimenti degli acquisti e dell’eventuale saldo iniziale. I marcatori seguono il prezzo BTC e l’ora di BUY e SELL.
+- **BTC/USD.** Il browser cerca la barra contenente l’istante, da 1m a 1W, nel feed, negli snapshot e nel CSV giornaliero anche fuori dalle pagine caricate. Se serve, richiede a Kraken un solo snapshot REST aggiuntivo, alla risoluzione più fine compatibile con le 720 barre. In assenza di copertura mantiene il campo vuoto. Sceglie fra apertura e chiusura definitiva più vicine, indicando in UTC il primo o l’ultimo secondo dell’intervallo come orario approssimativo. Una barra aperta offre solo l’apertura. Una stima settimanale può distare giorni dall’eseguito. Per maggior precisione importa lo storico giornaliero o inserisci un valore verificato.
+- **Cambio.** La data di riferimento segue il calendario BCE di Francoforte. Si usa il tasso giornaliero di quella data oppure l’ultimo precedente disponibile entro sette giorni, indicato come tale. La fonte pubblica la data senza un orario di negoziazione. Festività, ritardi della fonte e cache possono incidere sul risultato. Il cambio ha finalità informative. Nessun ripiego sul tasso odierno per un’operazione passata.
+- **Fonte e licenza.** Source: ECB statistics. [Tassi di riferimento BCE](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) dalla [raccolta DataHub Euro Exchange Rates](https://github.com/datasets/euro-exchange-rates#source-and-licence) sotto [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le [condizioni dichiarate dal distributore](https://github.com/datasets/euro-exchange-rates/blob/main/datapackage.json) consentono il riuso gratuito con indicazione della fonte e dati invariati. ChartHub estrae solo data e USD e conserva le cifre pubblicate. [jsDelivr](https://github.com/jsdelivr/jsdelivr) serve il [CSV pubblico](https://cdn.jsdelivr.net/gh/datasets/euro-exchange-rates@main/data/daily.csv) senza chiave. Il download è comune a tutte le date. I fornitori vedono le richieste pubbliche con IP e origine. Quantità, date delle operazioni, note e identificativi restano locali.
+- **Offline e backup.** La cache BCE separata in IndexedDB (`charthub-fx`) si può riutilizzare offline. Per giorni successivi alla copertura, il refresh è richiesto dopo sei ore, quando si riapre o modifica la bozza con rete disponibile. Il backup v1 include i valori confermati e la loro provenienza. Questa versione legge anche i backup precedenti. Le vecchie versioni con validazione stretta possono rifiutare i nuovi campi.
 
 ### Calcoli e salvataggio
 
@@ -77,18 +90,18 @@ In **Portafoglio** selezionare lo strumento. Per un ETP il **PMC effettivo** è 
 
 ## Disegni sul grafico BTC/USD
 
-La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair. Scegliere uno strumento attiva il disegno. Toccare con un solo dito nell'area delle candele, poi confermare con **Salva**. Usare **Annulla** o **Esc** per uscire prima del salvataggio. Un secondo dito durante il gesto annulla quel gesto. Per tornare allo zoom, uscire dallo strumento.
+La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair. Scegliere uno strumento attiva il disegno. Premere nell’area delle candele, trascinare il dito o il mouse controllando l’anteprima e rilasciare per salvare con lo stile predefinito. Livello e Nota richiedono un solo tocco. Solo la nota apre subito l’editor. Usare **Annulla** o **Esc** per uscire prima del salvataggio. Un secondo dito durante il gesto annulla quel gesto. Per tornare allo zoom, uscire dallo strumento.
 
 | Strumento | Come si usa |
 |---|---|
 | Livello | Un tocco per il prezzo, modificabile in USD. Preset verde e rosso, colore libero, spessore 1/2/3 px e linea continua, tratteggiata o puntinata. Di serie si vede il prezzo sull’asse, senza etichetta sul grafico. |
-| Trend | Toccare A e B. Le due ancore sono indipendenti. Il segmento si può estendere oltre B. |
+| Trend | Trascinare da A a B. Le due ancore sono indipendenti. Il segmento si può estendere oltre B. |
 | Nota | Toccare un punto e scrivere testo semplice. Le note lunghe si leggono per intero in **Elenco**. |
-| Altro → Rettangolo | Selezionare due angoli opposti con orari e prezzi diversi. Impostare bordo, colore e opacità del riempimento da 0 a 100%. |
-| Altro → Fibonacci | Toccare A e B. Ogni livello si misura da B verso A con `B + (A − B) × percentuale / 100`. Selezionare fra 0, 23,6, 38,2, 50, 61,8, 78,6 e 100%. **Inverti A e B** inverte la direzione. In scala logaritmica ciascun prezzo viene proiettato separatamente. Se lo spazio è ridotto, le etichette ravvicinate vengono omesse. L’editor elenca i prezzi di tutti i livelli. |
-| Misura | Toccare prima A e poi B. Il riquadro mostra B − A in USD, la variazione percentuale rispetto ad A e il tempo effettivo trascorso fra i due istanti. |
+| Altro → Rettangolo | Trascinare tra due angoli opposti con orari e prezzi diversi. Impostare bordo, colore e opacità del riempimento da 0 a 100%. |
+| Altro → Fibonacci | Trascinare da A a B. Ogni livello si misura da B verso A con `B + (A − B) × percentuale / 100`. Selezionare fra 0, 23,6, 38,2, 50, 61,8, 78,6 e 100%. **Inverti A e B** inverte la direzione. In scala logaritmica ciascun prezzo viene proiettato separatamente. Se lo spazio è ridotto, le etichette ravvicinate vengono omesse. L’editor elenca i prezzi di tutti i livelli. |
+| Misura | Trascinare da A a B. Il riquadro mostra B − A in USD, la variazione percentuale rispetto ad A e il tempo effettivo trascorso fra i due istanti. |
 
-- **Seleziona** permette di toccare un oggetto e modificarlo, bloccarlo o eliminarlo. Trascinare il corpo per spostarlo o una maniglia per riposizionare una singola ancora. Lo spostamento viene salvato al rilascio. **Fine** riattiva la navigazione.
+- **Seleziona** e un tocco su un oggetto sbloccato aprono le impostazioni. Chiudere con la X per vedere le maniglie, bloccare o eliminare. Trascinare il corpo per spostarlo o una maniglia per riposizionare una singola ancora. Lo spostamento viene salvato al rilascio. **Fine** riattiva la navigazione.
 - **Elenco** permette di modificare anche gli oggetti fuori campo o con mercato indisponibile, nasconderli singolarmente o tutti insieme e sbloccarli. Lo stile predefinito è facoltativo e vale solo per i nuovi oggetti dello stesso tipo.
 - Le due frecce annullano e ripristinano l'ultima modifica, anche una cancellazione. Da tastiera usare Ctrl/Cmd+Z e Ctrl/Cmd+Shift+Z. La cronologia resta in memoria durante la sessione. Riaprendo l’app si recupera l’ultimo stato salvato.
 - Il tocco iniziale viene allineato al tempo della barra più vicina sulla scala. L’editor accetta orari UTC e mostra anche l’ora di Roma se selezionata. I prezzi si immettono senza separatori delle migliaia, con punto o virgola decimale. Le percentuali usano aritmetica decimale e la durata usa gli istanti UTC, indipendentemente da ora legale e lacune nel mercato.
@@ -118,7 +131,7 @@ La cache recente IndexedDB `charthub-market` conserva uno snapshot per intervall
 
 Solo un aggiornamento WebSocket dell'intervallo corrente abilita **Live**. In riconnessione si usa REST ogni 30 secondi, con attese crescenti dopo errori (10–120 s). Il socket ritenta dopo 5–60 s. La pagina nascosta sospende l'attività. Ritorno in primo piano e ripristino della rete avviano una nuova sincronizzazione. Se la cache è inaccessibile, l'app può continuare in memoria.
 
-L’archivio CSV usa `charthub-kraken-archive`, distinto dagli snapshot recenti. Solo il grafico combina queste due fonti. Per le date sovrapposte prevale lo snapshot Kraken, salvo una barra salvata ancora aperta e già chiusa nel CSV. Una quotazione importata da sola non imposta il prezzo in testata, lo stato Live o il valore del portafoglio.
+L’archivio CSV usa `charthub-kraken-archive`, distinto dagli snapshot recenti. Grafico e ricerca dei riferimenti ETP consultano entrambe le fonti. Per le date sovrapposte prevale lo snapshot Kraken, salvo una barra salvata ancora aperta e già chiusa nel CSV. Una quotazione importata da sola non imposta il prezzo in testata, lo stato Live o il valore del portafoglio.
 
 ## Installazione e uso offline
 
@@ -133,9 +146,10 @@ npm run verify
 npm run smoke
 ```
 
+- `GESTURE_SCREENSHOTS=1 npm run smoke -- chartGestures.spec references.spec` rigenera le [prove di schermo intero, mirino e riferimenti ETP](docs/screenshots/gestures/) in Chromium su desktop, smartphone e tablet emulati. [Prove da eseguire su dispositivi Apple](docs/Installazione-iPhone-iPad.md#collaudo-delle-gesture-e-dei-riferimenti-etp).
 - `HISTORY_SCREENSHOTS=1 npm run smoke -- history.spec` rigenera le quattro schermate della PR 7 su shell POSIX.
 - `verify` esegue lint, TypeScript strict, Vitest senza rete e build. Gli script singoli sono `lint`, `typecheck`, `test`, `build`.
-- `smoke` usa la build in dist e avvia la preview alla radice `/` (porta 4173 libera). Usa /usr/bin/chromium se disponibile, altrimenti installare con `npx playwright install chromium`. Playwright intercetta REST e WebSocket con fixture locali. Copre navigazione e reload, otto viewport, zoom, pan, crosshair, reset, preferenze, cambio intervallo, riconnessione ed errori.
+- `smoke` usa la build in dist e avvia la preview alla radice `/` (porta 4173 libera). Usa /usr/bin/chromium se disponibile, altrimenti installare con `npx playwright install chromium`. Playwright intercetta REST, cambi BCE e WebSocket con fixture locali. Copre navigazione e reload, otto viewport, zoom, pan, crosshair, reset, preferenze, cambio intervallo, riconnessione ed errori.
 - `SCREENSHOTS=1 npm run smoke` su shell POSIX rigenera le [catture dei test](docs/screenshots/market/) a 390, 1024 e 1440 px, contrassegnate come simulate. [La prova di connessione](docs/screenshots/market/390-Connessione.png) è separata e usa gli endpoint reali.
 - Per una verifica indipendente avviare `npm run preview` dopo la build, senza Playwright, e aprire la scheda Rete. Verificare che il browser possa leggere la risposta di `https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440`, che `wss://ws.kraken.com/v2` accetti la sottoscrizione OHLC e che un aggiornamento coincida con prezzo e orario a video. Cambiare intervallo, togliere la rete e ripristinarla, verificando che la candela corrente non si duplichi. Ripetere su Safari iPhone e iPad in entrambi gli orientamenti, anche dopo sospensione.
 

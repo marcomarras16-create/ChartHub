@@ -18,6 +18,7 @@ export type Status =
   | "In pausa"
   | "In ritardo";
 export type Market = {
+  period?: Period;
   snapshot?: Snapshot;
   source?: "Cache" | "REST" | "WS";
   status: Status;
@@ -26,7 +27,7 @@ export type Market = {
 };
 
 export function watchMarket(period: Period, publish: (next: Market) => void) {
-  let state: Market = { status: "Connessione" };
+  let state: Market = { period, status: "Connessione" };
   let disposed = false;
   let socket: WebSocket | undefined;
   let request: AbortController | undefined;
