@@ -170,3 +170,26 @@ test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l
     server.close();
   }
 });
+
+test("una pagina sorella condivide lo storage ma resta fuori dallo scope di ChartHub", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  await page.goto("./");
+  await ready(page);
+  await expect(page.locator(".history")).toContainText("180 candele");
+  const sibling = await context.newPage();
+  await sibling.route("**/sibling/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Test</title>" }),
+  );
+  await sibling.goto(new URL("/sibling/", page.url()).href);
+  const state = await sibling.evaluate(async () => ({
+    controlled: !!navigator.serviceWorker.controller,
+    databases: (await indexedDB.databases()).map((entry) => entry.name),
+    caches: await caches.keys(),
+  }));
+  expect(state.controlled).toBe(false);
+  expect(state.databases).toContain("charthub-ledger");
+  expect(state.caches).toContainEqual(expect.stringMatching(/^charthub-shell:/));
+});

@@ -1,8 +1,10 @@
 # ChartHub su iPhone e iPad
 
-La PR 7 prepara l’app. **Il sito non è stato pubblicato.** Questi passaggi valgono dopo l’autorizzazione, la pubblicazione e la verifica dell’indirizzo HTTPS.
+La presenza del workflow nel repository non indica che il sito sia online. Questi passaggi valgono dopo l’autorizzazione, la pubblicazione e la verifica dell’indirizzo HTTPS.
 
 ## Prima di iniziare
+
+**Privacy su GitHub Pages.** Le app sotto lo stesso dominio possono leggere o modificare i dati locali di ChartHub nello stesso profilo. L’icona Home e HTTPS non garantiscono isolamento. Finché non hai verificato l’affidabilità di tutta l’origine, usa solo dati di prova e non importare backup personali. [Verifiche per il rilascio](Rilascio-MVP.md#github-pages).
 
 - Usa Safari aggiornato in una scheda normale. Verifica che ci sia spazio libero e che Safari possa conservare i dati dei siti.
 - Usa l’indirizzo comunicato da chi pubblica ChartHub. Per le Pages del progetto è previsto `https://marcomarras16-create.github.io/ChartHub/`, con la C e la H maiuscole e la barra finale. La pagina del codice su github.com e il file HTML aperto da File non installano la PWA.

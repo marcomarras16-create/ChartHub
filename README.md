@@ -1,8 +1,8 @@
-# ChartHub · PR 7 — Storico esteso e preparazione al rilascio MVP
+# ChartHub · MVP per GitHub Pages
 
 Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
 
-**Stato del rilascio** · Build statica predisposta per GitHub Pages, senza pubblicazione. [Verifiche, fonti e controlli prima del rilascio](docs/Rilascio-MVP.md) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
+**Stato del rilascio** · Pubblicazione solo manuale da `main` tramite [workflow Pages](.github/workflows/pages.yml). Nessun avvio al merge. Prima di pubblicare, confermare i diritti sui dati Kraken e valutare il rischio per il portafoglio sull’origine condivisa. [Verifiche, fonti e controlli prima del rilascio](docs/Rilascio-MVP.md#github-pages) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
 
 ## Avvio locale
 
