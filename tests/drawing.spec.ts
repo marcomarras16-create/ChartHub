@@ -211,8 +211,10 @@ test.describe("puntatore touch", () => {
       await button(page, "Seleziona disegno").tap();
       const target = line(page, "level").first();
       const y = Number(await target.getAttribute("y1"));
-      await layer(page).tap({ position: { x: 45, y } });
-      await expect(page.getByRole("dialog")).toBeVisible();
+      // Tocca il tratto libero a destra, lontano dall’area della misura.
+      const x = (await layer(page).boundingBox())!.width * 0.95;
+      await layer(page).tap({ position: { x, y } });
+      await expect(page.getByRole("dialog", { name: "Livello" })).toBeVisible();
       if (process.env.SCREENSHOTS)
         await page.screenshot({
           path: "docs/screenshots/drawing/" + width + "-Editor.png",

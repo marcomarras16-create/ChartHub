@@ -2,6 +2,7 @@ import {
   CandlestickSeries,
   ColorType,
   CrosshairMode,
+  TrackingModeExitMode,
   HistogramSeries,
   PriceScaleMode,
   TickMarkType,
@@ -92,6 +93,7 @@ export function mountChart(
     },
     rightPriceScale: { borderColor: "#223345", minimumWidth: 76 },
     timeScale: {
+      lockVisibleTimeRangeOnResize: true,
       timeVisible: intervals[period] < 1440,
       secondsVisible: false,
       rightOffset: 4,
@@ -111,9 +113,20 @@ export function mountChart(
       horzLine: { color: "#95b9de" },
       vertLine: { color: "#95b9de" },
     },
-    handleScroll: { vertTouchDrag: false },
-    handleScale: { pinch: true },
+    trackingMode: { exitMode: TrackingModeExitMode.OnTouchEnd },
+    // Anche l’asse prezzi consulta vertTouchDrag per distinguere il gesto
+    // dallo scorrimento della pagina. Il motore gestisce entrambe le scale.
+    handleScroll: { vertTouchDrag: true, horzTouchDrag: true },
+    handleScale: {
+      pinch: true,
+      axisPressedMouseMove: { time: true, price: true },
+    },
   });
+  const clearCursor = () => {
+    chart.clearCrosshairPosition();
+    inspect();
+  };
+  element.addEventListener("touchcancel", clearCursor);
   const candles = chart.addSeries(CandlestickSeries, {
     upColor,
     downColor,
@@ -263,6 +276,7 @@ export function mountChart(
       invalidate?.();
     },
     remove() {
+      element.removeEventListener("touchcancel", clearCursor);
       listeners.clear();
       cancelAnimationFrame(frame);
       chart.remove();

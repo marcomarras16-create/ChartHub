@@ -75,6 +75,12 @@ In **Portafoglio** selezionare lo strumento. Per un ETP il **PMC effettivo** è 
 - **Mostra sul grafico** attiva la linea turchese tratteggiata dello scenario. La linea arancione tratteggiata indica il PMC corrente dello strumento selezionato. In **Impostazioni** si controllano separatamente PMC attuale, simulazione e marcatori BUY/SELL. Con scala manuale usare **Reset** per tornare all'autoscala.
 - **Azzera** cancella campi e linea ipotetica. Lo scenario rimane in memoria tra le sezioni, si perde al cambio di strumento o al ricaricamento e non scrive nel portafoglio. Le preferenze di visibilità restano locali.
 
+## Controlli del grafico
+
+- Trascinare l’asse prezzi verso l’alto per dilatare e verso il basso per comprimere il grafico, con dito o mouse. Funziona in scala lineare e logaritmica. **Reset** ripristina autoscala e intervallo temporale iniziale.
+- Nell’area delle candele trascinare per scorrere o allargare due dita per lo zoom orizzontale. A dito fermo una pressione prolungata mostra il mirino con prezzo, data e ora nel fuso scelto. Spostare il dito per leggerli, rilasciare per nascondere il mirino. Il mirino non salva disegni.
+- **Schermo intero** nella barra sotto il grafico nasconde navigazione e riepilogo. Dove la Fullscreen API manca o viene rifiutata, la vista occupa l’area disponibile nel browser. Intervalli e disegni restano accessibili. Usare **Esci da schermo intero** per tornare alla vista precedente. La scelta vale per la sessione sul grafico.
+
 ## Disegni sul grafico BTC/USD
 
 La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair. Scegliere uno strumento attiva il disegno. Premere nell’area delle candele, trascinare il dito o il mouse controllando l’anteprima e rilasciare per salvare con lo stile predefinito. Livello e Nota richiedono un solo tocco. Solo la nota apre subito l’editor. Usare **Annulla** o **Esc** per uscire prima del salvataggio. Un secondo dito durante il gesto annulla quel gesto. Per tornare allo zoom, uscire dallo strumento.
