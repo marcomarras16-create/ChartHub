@@ -1,6 +1,8 @@
-# ChartHub · PR 6 — Rifinitura locale
+# ChartHub · PR 7 — Storico esteso e preparazione al rilascio MVP
 
 Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
+
+**Stato del rilascio** · Build statica predisposta per GitHub Pages, senza pubblicazione. [Verifiche, fonti e controlli prima del rilascio](docs/Rilascio-MVP.md) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
 
 ## Avvio locale
 
@@ -27,7 +29,7 @@ Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kr
 
 ## Backup e ripristino
 
-**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi la cache Kraken, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
+**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi la cache Kraken, il CSV storico, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
 
 1. Scegliere **Importa backup** e selezionare un file locale attendibile. Sono accettati JSON UTF-8 fino a 10 MiB con `schemaVersion: 1` e data UTC. L’app convalida i tipi e le proprietà con Zod, verifica ID, collegamenti, stili e decimali, quindi ricalcola l’intero storico per intercettare anche vendite impossibili. Gli ID ripetuti nel file lo rendono invalido.
 2. Confrontare le colonne **Ora**, **File** e **Dopo**. **Unisci** mantiene preferenze e stili predefiniti locali e importa le voci nuove. Identifica gli oggetti per ID e le quotazioni per strumento. Ignora duplicati già presenti e blocca conflitti tra dati diversi con lo stesso ID. Alle nuove operazioni assegna sequenze libere in ordine di origine. A parità di orario le voci locali precedono quelle importate. Operazioni con ID diversi restano distinte.
@@ -93,15 +95,26 @@ Lo store `annotations` di `charthub-ledger` è separato dalla cache Kraken. La t
 
 Le ancore memorizzano prezzi USD decimali e istanti UTC ISO, senza pixel o indici di candela. La primitiva di Lightweight Charts aggiorna proiezione SVG e prezzi sull'asse dopo cambi di viewport, scala e intervallo. Gli istanti fra le barre sono proiettati fra gli indici corrispondenti. I dati fuori finestra restano salvati e non vengono spostati sull'ultima candela disponibile.
 
+## Estendere BTC/USD in 1D e 1M
+
+1. Consulta le [condizioni Kraken](https://www.kraken.com/legal) e la [pagina ufficiale degli archivi OHLCVT](https://support.kraken.com/articles/360047124832-downloadable-historical-ohlcvt-open-high-low-close-volume-trades-data). Usa solo dati di cui hai verificato origine e diritti di utilizzo. Estrai dallo ZIP il membro giornaliero spot USD `XBTUSD_1440.csv` o `BTCUSD_1440.csv`. Il browser non scarica lo ZIP completo.
+2. In **Impostazioni → Storico BTC/USD → Scegli CSV** seleziona il file estratto. Verifica estremi UTC, conteggi, duplicati e lacune. **Unisci storico** aggiorna le date comuni e conserva le altre. Importa prima il file completo, poi eventuali aggiornamenti trimestrali in ordine. Un CSV privo di firma non autentica la coppia. Non rinominare file di altri mercati.
+3. In **Grafico** scegli **1D** o **1M**. Il grafico legge i tre anni di archivio più recenti disponibili. **Carica precedenti** aggiunge fino a tre anni per volta. Trascina verso destra per vedere il passato. La didascalia indica la copertura caricata e i giorni mancanti tra gli estremi. In 1M mostra le date di apertura dei mesi aggregati. L’asse comprime gli intervalli privi di dati. **Reset** torna alla parte più recente.
+4. **Rimuovi storico** con conferma svuota solo il CSV locale. Conserva gli originali fuori dal browser. Le altre schede già aperte devono essere ricaricate. La cache recente, le annotazioni, il ledger e i backup restano indipendenti.
+
+La distribuzione contiene **zero quotazioni**. La prova locale su una copia pubblica attribuita a Kraken ha letto **4.731 giorni** dal 06/10/2013 al 30/09/2026, con **12 giorni mancanti** e **150 mesi completi**. La copertura effettiva dipende dai file importati e dal feed disponibile. Senza CSV valgono i limiti REST. Gli altri intervalli, compreso 1W, usano le barre native Kraken. [Dettagli della prova e limiti](docs/Rilascio-MVP.md) · [Schermate con dati simulati](docs/screenshots/history/).
+
 ## Provenienza e limiti
 
 [OHLC REST](https://docs.kraken.com/api/docs/rest-api/get-ohlc-data/) per XBTUSD e [WebSocket v2 OHLC](https://docs.kraken.com/api/docs/websocket-v2/ohlc/) per BTC/USD. Il prezzo è l'ultima chiusura disponibile, aggiornata sugli scambi. L'ora di ricezione è quella del dispositivo. L'orario sulla candela indica invece l'inizio dell'intervallo. I dati sono ordinati e deduplicati per secondo UTC di apertura. Gli aggiornamenti sostituiscono il volume cumulativo della barra aperta.
 
 Kraken limita la risposta alle ultime **720 barre** circa, inclusa quella in formazione. A 1m sono al massimo circa 12 ore, a 1D circa due anni. Non è possibile recuperare arbitrariamente il passato tramite paginazione. La didascalia riporta conteggio, prima data disponibile e possibili lacune. Nessuna interpolazione. Per 1M si aggregano i giorni UTC di ogni mese di calendario. Un mese storico troncato o con giorni mancanti viene escluso. Il mese corrente è parziale e richiede tutti i giorni dal primo a quello di ricezione, inclusa la giornata aperta.
 
-La cache IndexedDB `charthub-market` conserva uno snapshot per intervallo, massimo 720 barre ciascuno, con orari ISO UTC. 1M condivide i giorni di 1D. La cache è separata dai dati utente e può essere cancellata dal browser. Senza rete l’app mostra il dato salvato con orario, stato Offline e avviso di mancato aggiornamento, oppure segnala l’assenza di dati per l’intervallo.
+La cache recente IndexedDB `charthub-market` conserva uno snapshot per intervallo, massimo 720 barre ciascuno, con orari ISO UTC. 1M condivide i giorni di 1D. La cache è separata dai dati utente e può essere cancellata dal browser. Senza rete l’app mostra il dato salvato con orario, stato Offline e avviso di mancato aggiornamento, oppure segnala l’assenza di dati per l’intervallo.
 
 Solo un aggiornamento WebSocket dell'intervallo corrente abilita **Live**. In riconnessione si usa REST ogni 30 secondi, con attese crescenti dopo errori (10–120 s). Il socket ritenta dopo 5–60 s. La pagina nascosta sospende l'attività. Ritorno in primo piano e ripristino della rete avviano una nuova sincronizzazione. Se la cache è inaccessibile, l'app può continuare in memoria.
+
+L’archivio CSV usa `charthub-kraken-archive`, distinto dagli snapshot recenti. Solo il grafico combina queste due fonti. Per le date sovrapposte prevale lo snapshot Kraken, salvo una barra salvata ancora aperta e già chiusa nel CSV. Una quotazione importata da sola non imposta il prezzo in testata, lo stato Live o il valore del portafoglio.
 
 ## Installazione e uso offline
 
@@ -116,6 +129,7 @@ npm run verify
 npm run smoke
 ```
 
+- `HISTORY_SCREENSHOTS=1 npm run smoke -- history.spec` rigenera le quattro schermate della PR 7 su shell POSIX.
 - `verify` esegue lint, TypeScript strict, Vitest senza rete e build. Gli script singoli sono `lint`, `typecheck`, `test`, `build`.
 - `smoke` usa la build in dist e avvia la preview sotto /ChartHub/ (porta 4173 libera). Usa /usr/bin/chromium se disponibile, altrimenti installare con `npx playwright install chromium`. Playwright intercetta REST e WebSocket con fixture locali. Copre navigazione e reload, otto viewport, zoom, pan, crosshair, reset, preferenze, cambio intervallo, riconnessione ed errori.
 - `SCREENSHOTS=1 npm run smoke` su shell POSIX rigenera le [catture dei test](docs/screenshots/market/) a 390, 1024 e 1440 px, contrassegnate come simulate. [La prova di connessione](docs/screenshots/market/390-Connessione.png) è separata e usa gli endpoint reali.
@@ -142,7 +156,7 @@ Eseguire `npm run verify` e poi `npm run smoke` per l'intera suite. Per rigenera
 
 ## Attribuzioni
 
-[TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.](https://www.tradingview.com/) · [NOTICE v5.4.0](public/lightweight-charts-NOTICE.txt) · [Apache 2.0](public/lightweight-charts-LICENSE.txt). Logo e link di attribuzione restano visibili nel grafico. [Licenze React, React DOM, Lucide, decimal.js, idb e fancy-canvas](public/NOTICE.txt). [Specifica e roadmap](docs/ChartHub_Specifica_Tecnica.md).
+[TradingView Lightweight Charts™ Copyright (с) 2025 TradingView, Inc.](https://www.tradingview.com/) · [NOTICE v5.4.0](public/lightweight-charts-NOTICE.txt) · [Apache 2.0](public/lightweight-charts-LICENSE.txt). Logo e link di attribuzione restano visibili nel grafico. [Licenze React, React DOM, Scheduler, Lucide, decimal.js, idb, Zod e fancy-canvas](public/NOTICE.txt). [Specifica e roadmap](docs/ChartHub_Specifica_Tecnica.md).
 
 ### Verifica di Simula
 
