@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   createDrawing,
+  retracement,
   measure,
   measurement,
   put,
@@ -125,4 +126,33 @@ test("spostamento su scala logaritmica tramite conversione del motore", () => {
   ]);
   expect(moved.anchors[0]?.timeUtc).toBe("2024-03-20T09:00:00.000Z");
   expect(trend.anchors).toEqual([a, b]);
+});
+
+test("Fibonacci da B verso A con livelli decimali esatti in entrambe le direzioni", () => {
+  expect(retracement(a, b, "0")).toBe("66000");
+  expect(retracement(a, b, "61.8")).toBe("62292");
+  expect(retracement(b, a, "61.8")).toBe("63708");
+  expect(retracement(a, b, "100")).toBe("60000");
+  expect(
+    retracement(
+      { ...a, priceUsd: "0.00000001" },
+      { ...b, priceUsd: "0.00000002" },
+      "50",
+    ),
+  ).toBe("0.000000015");
+  expect(() => retracement(a, b, "-2")).toThrow();
+});
+test("rettangoli e Fibonacci richiedono due punti distinti e stili validi", () => {
+  const rectangle = createDrawing("rectangle", [a, b], {});
+  expect(validDrawing(rectangle)).toBe(true);
+  expect(validDrawing({ ...rectangle, anchors: [a, a] })).toBe(false);
+  expect(
+    validDrawing({ ...rectangle, style: { ...rectangle.style, opacity: 101 } }),
+  ).toBe(false);
+  const fib = createDrawing("fib", [b, a], {});
+  expect(validDrawing(fib)).toBe(true);
+  for (const levels of [[], ["0", "0"], ["70"]])
+    expect(validDrawing({ ...fib, style: { ...fib.style, levels } })).toBe(
+      false,
+    );
 });

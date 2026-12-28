@@ -6,6 +6,8 @@ export const names = {
   trend: "Trend",
   note: "Nota",
   measure: "Misura",
+  rectangle: "Rettangolo",
+  fib: "Fibonacci",
 } as const;
 export type Tool = keyof typeof names;
 export type Anchor = { timeUtc: string; priceUsd: string };
@@ -15,6 +17,8 @@ export type Style = {
   dash: "solid" | "dashed" | "dotted";
   showPrice: boolean;
   labelVisible: boolean;
+  opacity?: number;
+  levels?: string[];
 };
 export type Drawing = {
   id: string;
@@ -36,9 +40,32 @@ export type Book = {
 };
 
 export const palette = ["#00e5a0", "#ff4058", "#439fff", "#ffab24", "#f1f6ff"];
+export const ratios = ["0", "23.6", "38.2", "50", "61.8", "78.6", "100"];
+const Price = Decimal.clone({ precision: 40 });
+export function retracement(a: Anchor, b: Anchor, ratio: string) {
+  if (
+    !ratios.includes(ratio) ||
+    !validPrice(a.priceUsd) ||
+    !validPrice(b.priceUsd)
+  )
+    throw new Error("Livello non valido");
+  const start = new Price(a.priceUsd),
+    end = new Price(b.priceUsd);
+  return end.plus(start.minus(end).mul(ratio).div(100)).toFixed();
+}
 export function defaultStyle(type: Tool): Style {
   return {
-    color: type === "measure" ? "#439fff" : "#00e5a0",
+    ...(type === "rectangle"
+      ? { opacity: 18 }
+      : type === "fib"
+        ? { levels: ratios }
+        : {}),
+    color:
+      type === "measure" || type === "rectangle"
+        ? "#439fff"
+        : type === "fib"
+          ? "#ffab24"
+          : "#00e5a0",
     width: 2,
     dash: "solid",
     showPrice: true,
@@ -81,6 +108,26 @@ export function validTime(value: string) {
   );
 }
 
+export function validStyle(type: Tool, style: Style) {
+  const { levels, opacity } = style;
+  if (type === "rectangle")
+    return (
+      opacity !== undefined &&
+      Number.isInteger(opacity) &&
+      opacity >= 0 &&
+      opacity <= 100 &&
+      levels === undefined
+    );
+  if (type === "fib")
+    return (
+      opacity === undefined &&
+      Array.isArray(levels) &&
+      levels.length > 0 &&
+      new Set(levels).size === levels.length &&
+      levels.every((r) => ratios.includes(r))
+    );
+  return opacity === undefined && levels === undefined;
+}
 export function validDrawing(item: Drawing) {
   return (
     item.symbol === "BTC/USD" &&
@@ -89,6 +136,10 @@ export function validDrawing(item: Drawing) {
     item.anchors.length ===
       (item.type === "level" || item.type === "note" ? 1 : 2) &&
     item.anchors.every((a) => validTime(a.timeUtc) && validPrice(a.priceUsd)) &&
+    validStyle(item.type, item.style) &&
+    (!(item.type === "rectangle" || item.type === "fib") ||
+      (item.anchors[0]!.timeUtc !== item.anchors[1]!.timeUtc &&
+        !new Price(item.anchors[0]!.priceUsd).eq(item.anchors[1]!.priceUsd))) &&
     typeof item.text === "string" &&
     (item.type !== "note" || item.text.trim().length > 0) &&
     /^#[\da-f]{6}$/i.test(item.style.color) &&

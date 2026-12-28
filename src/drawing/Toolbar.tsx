@@ -1,5 +1,10 @@
+import { useState } from "react";
 import {
   Check,
+  Ellipsis,
+  RectangleHorizontal,
+  ChartNoAxesGantt,
+  ArrowLeft,
   Eye,
   Layers,
   List,
@@ -32,6 +37,7 @@ export function Toolbar({ ui, ready }: { ui: DrawingUI; ready: boolean }) {
     selected,
     library: { commit },
   } = ui;
+  const [more, setMore] = useState(false);
   const disabled = !ready || !book || book.hidden;
   return (
     <div role="group" aria-label="Disegni" className="tools draw-tools">
@@ -78,6 +84,33 @@ export function Toolbar({ ui, ready }: { ui: DrawingUI; ready: boolean }) {
               : names[mode] + (ui.first ? " · Punto B" : "")}
           </span>
         </>
+      ) : more ? (
+        <>
+          <button onClick={() => setMore(false)}>
+            <ArrowLeft />
+            Indietro
+          </button>
+          <button
+            disabled={disabled}
+            onClick={() => {
+              setMore(false);
+              ui.choose("rectangle");
+            }}
+          >
+            <RectangleHorizontal />
+            Rettangolo
+          </button>
+          <button
+            disabled={disabled}
+            onClick={() => {
+              setMore(false);
+              ui.choose("fib");
+            }}
+          >
+            <ChartNoAxesGantt />
+            Fibonacci
+          </button>
+        </>
       ) : (
         <>
           {book?.hidden ? (
@@ -105,6 +138,10 @@ export function Toolbar({ ui, ready }: { ui: DrawingUI; ready: boolean }) {
                   {names[tool]}
                 </button>
               ))}
+              <button disabled={disabled} onClick={() => setMore(true)}>
+                <Ellipsis />
+                Altro
+              </button>
             </>
           )}
           <button

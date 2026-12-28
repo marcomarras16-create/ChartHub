@@ -122,3 +122,64 @@ for (const [width, height] of [
     }
   });
 }
+for (const [width, height] of [
+  [390, 844],
+  [1024, 768],
+] as const) {
+  test(
+    "rettangolo e Fibonacci touch, inversione, log, annulla e ricarica " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.getByRole("link", { name: "Grafico" }).tap();
+      const layer = page.locator(".draw-layer");
+      async function point(x: number, y: number) {
+        const box = (await layer.boundingBox())!;
+        await layer.tap({
+          position: {
+            x: Math.round(box.width * x),
+            y: Math.round(box.height * y),
+          },
+        });
+      }
+      await btn(page, "Altro").tap();
+      await btn(page, "Rettangolo").tap();
+      await point(0.08, 0.51);
+      await point(0.42, 0.71);
+      await page.getByLabel("Opacità").fill("28");
+      await btn(page, "Salva").tap();
+      const rect = page.locator("[data-kind=rectangle] rect");
+      await expect(rect).toHaveAttribute("fill-opacity", "0.28");
+      await btn(page, "Altro").tap();
+      await btn(page, "Fibonacci").tap();
+      await point(0.5, 0.82);
+      await point(0.86, 0.14);
+      await page.getByLabel("Prezzo A USD").fill("61000");
+      await page.getByLabel("Prezzo B USD").fill("67000");
+      await btn(page, "Inverti A e B").tap();
+      await page.getByLabel("Livello 78,6%").uncheck();
+      await btn(page, "Salva").tap();
+      const levels = page.locator("[data-ratio]");
+      const mid = page.locator('[data-ratio="61.8"]');
+      await expect(levels).toHaveCount(6);
+      await expect(mid).toHaveAttribute("data-price", "64708");
+      await btn(page, "Annulla modifica").tap();
+      await expect(levels).toHaveCount(0);
+      await btn(page, "Ripristina modifica").tap();
+      await btn(page, "Scala log").tap();
+      await page.reload();
+      await expect(mid).toHaveAttribute("data-price", "64708");
+      await expect(rect).toHaveAttribute("fill-opacity", "0.28");
+      await expect(page.getByRole("status")).toHaveText("Live");
+      await capture(page, "Disegni");
+      await page.getByRole("link", { name: "Impostazioni" }).tap();
+      const download = page.waitForEvent("download");
+      await btn(page, "Esporta backup").tap();
+      await page
+        .getByLabel("File JSON")
+        .setInputFiles(await (await download).path());
+      await expect(page.getByRole("dialog")).toContainText("Disegni222");
+      await expect(btn(page, "Conferma unione")).toBeEnabled();
+    },
+  );
+}

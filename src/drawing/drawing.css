@@ -342,3 +342,16 @@
     padding-inline: 6px;
   }
 }
+.drawing-dialog input[type="range"] {
+  width: 50%;
+  padding: 0;
+}
+@media (min-width: 741px) and (max-width: 1120px) {
+  .chart-actions .tools button {
+    padding-inline: 4px;
+    min-width: 44px;
+  }
+  .chart-actions .draw-tools button {
+    min-width: 48px;
+  }
+}

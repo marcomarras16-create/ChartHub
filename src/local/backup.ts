@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { periods } from "../market/kraken";
-import { names, validDrawing } from "../drawing/model";
+import { names, validDrawing, validStyle, type Tool } from "../drawing/model";
 import { initial, validate } from "../ledger/model";
 
 export const maxBytes = 10 * 1024 * 1024;
@@ -64,6 +64,8 @@ const style = z.strictObject({
   dash: z.enum(["solid", "dashed", "dotted"]),
   showPrice: z.boolean(),
   labelVisible: z.boolean(),
+  opacity: z.int().min(0).max(100).optional(),
+  levels: z.array(z.string()).optional(),
 });
 const drawing = z
   .strictObject({
@@ -123,6 +125,9 @@ export function check(value: unknown): Backup {
   if (!parsed.success)
     throw new Error("Struttura o versione del backup non valida.");
   const data = parsed.data;
+  for (const [key, value] of Object.entries(data.preferences.defaults))
+    if (!value || !validStyle(key as Tool, value))
+      throw new Error("Stile predefinito non valido.");
   if (
     initial.instruments.some((builtin, index) => {
       const i = data.instruments[index];
