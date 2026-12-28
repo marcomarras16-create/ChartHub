@@ -135,3 +135,40 @@ test("sospende e scarta risposte REST e WS obsolete al ritorno da iOS", async ()
   expect(market.snapshot?.bars).toEqual([bar]);
   expect(old.close).toHaveBeenCalled();
 });
+
+test("una stima di rete non riavvia REST e WS, il cambio di trasporto sì", async () => {
+  const network = Object.assign(new EventTarget(), { type: "wifi", rtt: 100 });
+  vi.stubGlobal("navigator", { onLine: true, connection: network });
+  start();
+  const socket = FakeSocket.latest;
+  network.rtt = 200;
+  network.dispatchEvent(new Event("change"));
+  await vi.advanceTimersByTimeAsync(0);
+  socket.trade(14);
+  network.dispatchEvent(new Event("change"));
+  expect(socket.close).not.toHaveBeenCalled();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(market.status).toBe("Live");
+  network.type = "cellular";
+  network.dispatchEvent(new Event("change"));
+  expect(socket.close).toHaveBeenCalledOnce();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(FakeSocket.latest).not.toBe(socket);
+});
+
+test("change senza tipo e online riaprono una sola connessione Kraken", async () => {
+  const connection = new EventTarget();
+  const browser = { onLine: true, connection };
+  vi.stubGlobal("navigator", browser);
+  start();
+  await vi.advanceTimersByTimeAsync(0);
+  browser.onLine = false;
+  win.dispatchEvent(new Event("offline"));
+  browser.onLine = true;
+  connection.dispatchEvent(new Event("change"));
+  win.dispatchEvent(new Event("online"));
+  connection.dispatchEvent(new Event("change"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(FakeSocket.latest.close).not.toHaveBeenCalled();
+});
