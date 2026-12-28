@@ -98,8 +98,11 @@ async function persistSettings(settings: Settings) {
   const saved = await tx.store.get("local");
   if (saved?.revision !== settings.revision)
     throw new Error("Preferenze modificate in un’altra scheda.");
-  await Promise.all([
-    tx.store.put({ ...settings, revision: settings.revision + 1 }, "local"),
-    tx.done,
-  ]);
+  const write = tx.store.put(
+    { ...settings, revision: settings.revision + 1 },
+    "local",
+  );
+  // Avvia il commit appena l'ultima richiesta è in coda, prima di un possibile reload.
+  tx.commit?.();
+  await Promise.all([write, tx.done]);
 }

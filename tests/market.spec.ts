@@ -72,6 +72,25 @@ test("crosshair, zoom, pan, reset, volume, log e persistenza delle preferenze", 
   await page.getByRole("button", { name: "4h", exact: true }).click();
   await page.locator("summary").click();
   await expect(page.locator(".strip")).toBeHidden();
+  // La UI è ottimistica. Verificare anche la scrittura asincrona prima di
+  // distruggere il documento, senza introdurre attese di durata arbitraria.
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve, reject) => {
+        const db = indexedDB.open("charthub-ledger");
+        db.onerror = () => reject(db.error);
+        db.onsuccess = () => {
+          const read = db.result
+            .transaction("preferences")
+            .objectStore("preferences")
+            .get("local");
+          read.onsuccess = () =>
+            resolve(read.result?.options.expanded === false);
+          read.onerror = () => reject(read.error);
+          db.result.close();
+        };
+      }),
+  );
   await page.reload();
   for (const label of ["Scala log", "Volume", "4h"])
     await expect(

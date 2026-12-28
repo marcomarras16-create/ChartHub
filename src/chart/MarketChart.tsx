@@ -9,13 +9,9 @@ import {
   CloudOff,
 } from "lucide-react";
 import Decimal from "decimal.js";
-import {
-  intervals,
-  months,
-  periods,
-  isCurrent,
-  type Candle,
-} from "../market/kraken";
+import { periods, isCurrent, type Candle } from "../market/kraken";
+import { useHistory } from "../market/useHistory";
+import { findBar } from "../market/history";
 import { AverageLines } from "../simulation/AverageLines";
 import type { Simulation } from "../simulation/useSimulation";
 import { Markers } from "../ledger/Markers";
@@ -114,31 +110,24 @@ export function MarketChart({
   const fmt = useMemo(() => dates(zone), [zone]);
   const last = snapshot?.bars.at(-1);
   const monthly = period === "1M";
-  const { bars, skipped } = useMemo(() => {
-    if (!snapshot) return { bars: [], skipped: 0 };
-    if (monthly) return months(snapshot.bars, snapshot.received / 1000);
-    return { bars: snapshot.bars, skipped: 0 };
-  }, [monthly, snapshot]);
+  const history = useHistory(period, snapshot);
+  const { bars, skipped, gaps } = history;
   const partial =
     last && snapshot && isCurrent(last, period, snapshot.received / 1000);
   const recent = bars.at(-1);
   const current =
     recent &&
-    (!monthly ||
-      (last &&
-        last.time - recent.time < 31 * 86400 &&
+    last &&
+    (monthly
+      ? last.time - recent.time < 31 * 86400 &&
         new Date(last.time * 1000).getUTCMonth() ===
-          new Date(recent.time * 1000).getUTCMonth()));
-  const selected =
-    (cursor && bars.find((bar) => bar.time === cursor.time)) ?? recent;
+          new Date(recent.time * 1000).getUTCMonth() &&
+        recent.time <= last.time
+      : recent.time === last.time);
+  const selected = (cursor && findBar(bars, cursor.time)) ?? recent;
   const difference = current
     ? new Decimal(recent.close).div(recent.open).minus(1).toNumber()
     : undefined;
-  const gaps = snapshot?.bars.some(
-    (bar, i, list) =>
-      i > 0 && bar.time - list[i - 1]!.time !== intervals[period] * 60,
-  );
-
   useLayoutEffect(() => {
     const chart = mountChart(host.current!, period, zone, inspect);
     engine.current = chart;
@@ -198,7 +187,7 @@ export function MarketChart({
           </b>
         )}
         {market.cacheError && <span>Cache non disponibile</span>}
-        {market.historyError && <span>Storico Kraken non disponibile</span>}
+        {market.historyError && <span>REST Kraken non disponibile</span>}
         {(status === "Errore" || status === "In ritardo") && (
           <button className="retry" onClick={retry}>
             <RefreshCw />
@@ -259,7 +248,7 @@ export function MarketChart({
                   ? "Connessione a Kraken…"
                   : status === "Offline"
                     ? "Nessun dato in cache"
-                    : monthly && snapshot
+                    : monthly && (snapshot || history.archive)
                       ? "Giorni insufficienti per il mese"
                       : "Dati non disponibili"}
               </strong>
@@ -274,20 +263,40 @@ export function MarketChart({
         <figcaption>
           <div className="history">
             <span>
-              {bars.length ? bars.length + " candele · " : ""}Kraken · max 720{" "}
-              {monthly ? "giorni" : "barre"}
+              {bars.length ? bars.length + " candele · " : ""}
+              {history.archive
+                ? "CSV locale" + (snapshot ? " + Kraken" : " · non live")
+                : "Kraken · REST max 720 " + (monthly ? "giorni" : "barre")}
             </span>
             {recent && (
               <span>
                 Dal {fmt.date.format(bars[0]!.time * 1000)}{" "}
                 {fmt.year.format(bars[0]!.time * 1000)}
+                {history.archive && (
+                  <>
+                    {" "}
+                    al {fmt.date.format(recent.time * 1000)}{" "}
+                    {fmt.year.format(recent.time * 1000)}
+                  </>
+                )}
               </span>
             )}
             {partial && current && (
               <span>{monthly ? "Mese parziale" : "Ultima parziale"}</span>
             )}
             {skipped > 0 && <span>Mesi incompleti esclusi: {skipped}</span>}
-            {gaps && <span>Intervalli mancanti</span>}
+            {gaps > 0 && (
+              <span>
+                {monthly || period === "1D" ? "Giorni" : "Intervalli"} mancanti:{" "}
+                {gaps}
+              </span>
+            )}
+            {history.error && <span>Archivio locale non leggibile</span>}
+            {history.more && (
+              <button disabled={history.busy} onClick={history.more}>
+                {history.busy ? "Caricamento…" : "Carica precedenti"}
+              </button>
+            )}
           </div>
           <a
             href="https://www.tradingview.com/"

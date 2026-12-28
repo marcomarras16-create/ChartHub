@@ -12,6 +12,7 @@ import {
   type ISeriesPrimitive,
   type ISeriesPrimitiveAxisView,
 } from "lightweight-charts";
+import { findBar } from "../market/history";
 import { intervals, type Candle } from "../market/kraken";
 import { timeline, anchorAt, type View } from "../drawing/projection";
 import type { Drawing } from "../drawing/model";
@@ -54,7 +55,7 @@ export function dates(timeZone: string) {
 function candle(bar: Candle) {
   return { ...bar, time: bar.time as UTCTimestamp };
 }
-function volume(bar: Candle) {
+function volumeBar(bar: Candle) {
   return {
     time: bar.time as UTCTimestamp,
     value: bar.volume,
@@ -129,13 +130,10 @@ export function mountChart(
   });
   volumes.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   let data: Candle[] = [];
+  let showVolume = false;
   chart.subscribeCrosshairMove((event) => {
     const bar = event.seriesData.get(candles);
-    inspect(
-      bar && "open" in bar
-        ? data.find((item) => item.time === bar.time)
-        : undefined,
-    );
+    inspect(bar && "open" in bar ? findBar(data, Number(bar.time)) : undefined);
   });
 
   // La primitiva notifica anche le modifiche della scala verticale e dell'autoscala.
@@ -295,6 +293,10 @@ export function mountChart(
         mode: log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
         scaleMargins: { top: 0.09, bottom: volume ? 0.24 : 0.09 },
       });
+      if (volume !== showVolume) {
+        showVolume = volume;
+        volumes.setData(showVolume ? data.map(volumeBar) : []);
+      }
       volumes.applyOptions({ visible: volume });
     },
     render(next: Candle[]) {
@@ -306,13 +308,28 @@ export function mountChart(
         data.length === next.length &&
         data.at(-1)?.time === last.time &&
         next.every((bar, i) => i === next.length - 1 || bar === data[i]);
+      const prepended =
+        data.length &&
+        next.length > data.length &&
+        next[0]!.time < data[0]!.time &&
+        last?.time === data.at(-1)?.time;
+      const visible = prepended
+        ? chart.timeScale().getVisibleLogicalRange()
+        : null;
+      const shift = next.length - data.length;
       data = next;
       if (incremental) {
         candles.update(candle(last));
-        volumes.update(volume(last));
+        if (showVolume) volumes.update(volumeBar(last));
       } else {
         candles.setData(next.map(candle));
-        volumes.setData(next.map(volume));
+        if (showVolume) volumes.setData(next.map(volumeBar));
+        // Aggiungere anni a sinistra non deve riportare l'utente all'ultima barra.
+        if (visible)
+          chart.timeScale().setVisibleLogicalRange({
+            from: visible.from + shift,
+            to: visible.to + shift,
+          });
       }
       if (first && data.length) reset();
     },
