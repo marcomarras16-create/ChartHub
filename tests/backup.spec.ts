@@ -250,3 +250,23 @@ test("migrazione v1 conserva dati e preferenze e non reimporta le copie vecchie"
   await confirm(page);
   expect((await download(page)).annotations).toEqual([]);
 });
+test("due cambi rapidi in una scheda obsoleta non sovrascrivono le preferenze importate", async ({
+  page,
+  context,
+}) => {
+  await page.goto("./#impostazioni");
+  await expect(btn(page, "Chiaro")).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("./#impostazioni");
+  await upload(other);
+  await confirm(other);
+  const before = await records(other);
+  await page.evaluate(() => {
+    const switches =
+      document.querySelectorAll<HTMLInputElement>('[role="switch"]');
+    switches[0]!.click();
+    switches[1]!.click();
+  });
+  await expect(page.getByRole("alert")).toContainText("Preferenze non salvate");
+  expect(await records(page)).toEqual(before);
+});

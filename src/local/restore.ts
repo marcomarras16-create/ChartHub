@@ -1,9 +1,10 @@
 import { initial } from "../ledger/model";
-import { database } from "./database";
+import { database, flushSettings } from "./database";
 import { check, latestSequence, maxBytes, type Backup } from "./backup";
 
 const stores = ["portfolio", "annotations", "preferences"] as const;
 export async function snapshot() {
+  await flushSettings();
   const db = await database();
   const tx = db.transaction(stores);
   const [ledger, drawings, settings] = await Promise.all([

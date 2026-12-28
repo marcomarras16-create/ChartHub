@@ -81,7 +81,18 @@ export async function readSettings() {
   const db = await database();
   return (await db.get("preferences", "local"))!;
 }
-export async function writeSettings(settings: Settings) {
+// Una scrittura può usare la revisione successiva soltanto se quella
+// precedente è riuscita. In caso di conflitto fermare la coda fino al reload.
+let pending = Promise.resolve();
+export function writeSettings(settings: Settings) {
+  pending = pending.then(() => persistSettings(settings));
+  return pending;
+}
+export async function flushSettings() {
+  // Dopo un errore il backup deve poter leggere l'ultima versione persistita.
+  await pending.catch(() => {});
+}
+async function persistSettings(settings: Settings) {
   const db = await database();
   const tx = db.transaction("preferences", "readwrite");
   const saved = await tx.store.get("local");
