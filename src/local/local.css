@@ -325,3 +325,14 @@
     grid-template-columns: repeat(5, minmax(44px, 1fr));
   }
 }
+.archive-link {
+  display: inline;
+  color: var(--mint);
+  text-decoration: underline;
+  padding: 0;
+}
+.history button {
+  color: var(--mint);
+  border: var(--line);
+  font-size: 13px;
+}

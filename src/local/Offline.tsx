@@ -28,8 +28,8 @@ export function Offline() {
         {message && <p>{message}</p>}
       </div>
       <p>
-        Senza rete vedi gli ultimi dati salvati, fino a 720 candele per
-        intervallo. Le quotazioni possono essere obsolete.
+        Senza rete vedi fino a 720 barre Kraken per intervallo e lo storico
+        importato per 1D e 1M. Le quotazioni possono essere obsolete.
       </p>
       {!standalone && (
         <p>

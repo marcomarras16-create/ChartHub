@@ -206,7 +206,22 @@ export function watchMarket(period: Period, publish: (next: Market) => void) {
     disconnect();
     if (write !== undefined) persist();
   }
+  const network = (
+    navigator as Navigator & {
+      connection?: EventTarget & { readonly type?: string };
+    }
+  ).connection;
+  let transport: string | undefined;
+  function networkChanged() {
+    // Chromium emette change anche per semplici variazioni di latenza o
+    // banda. Una riapertura in quel caso interromperebbe il socket sano.
+    const next = network?.type;
+    if (!next || next === transport || next === "none" || !navigator.onLine)
+      return;
+    if (state.status !== "Offline" && !document.hidden) resume();
+  }
   function resume() {
+    transport = network?.type;
     stop();
     synced = false;
     retries = failures = 0;
@@ -230,9 +245,7 @@ export function watchMarket(period: Period, publish: (next: Market) => void) {
     if (event.persisted) resume();
   }
   window.addEventListener("pageshow", restore);
-  const network = (navigator as Navigator & { connection?: EventTarget })
-    .connection;
-  network?.addEventListener("change", resume);
+  network?.addEventListener("change", networkChanged);
   const events = ["online", "offline"] as const;
   events.forEach((event) => window.addEventListener(event, resume));
   window.addEventListener("pagehide", suspend);
@@ -240,7 +253,7 @@ export function watchMarket(period: Period, publish: (next: Market) => void) {
   resume();
   return () => {
     disposed = true;
-    network?.removeEventListener("change", resume);
+    network?.removeEventListener("change", networkChanged);
     events.forEach((event) => window.removeEventListener(event, resume));
     window.removeEventListener("pageshow", restore);
     window.removeEventListener("pagehide", suspend);

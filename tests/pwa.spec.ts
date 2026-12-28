@@ -28,9 +28,26 @@ test("manifest, avvio senza rete, candele salvate, disegni e backup offline", as
     return {
       files: (await cache.keys()).map((item) => item.url),
       manifest: await manifest?.json(),
+      scope: (await navigator.serviceWorker.ready).scope,
+      apple: document.querySelector<HTMLLinkElement>(
+        'link[rel="apple-touch-icon"]',
+      )?.href,
     };
   });
   expect(info.manifest.display).toBe("standalone");
+  const base = new URL("./", page.url());
+  expect(base.pathname).toBe("/ChartHub/");
+  expect(info.scope).toBe(base.href);
+  expect(info.apple).toBe(new URL("icon-180.png", base).href);
+  for (const field of ["scope", "start_url", "id"])
+    expect(new URL(info.manifest[field], base).href).toBe(base.href);
+  for (const asset of [
+    "icon-180.png",
+    "NOTICE.txt",
+    "lightweight-charts-LICENSE.txt",
+    "lightweight-charts-NOTICE.txt",
+  ])
+    expect(info.files).toContain(new URL(asset, base).href);
   expect(
     info.files.every((url) => url.startsWith(new URL("./", page.url()).href)),
   ).toBe(true);
@@ -80,6 +97,7 @@ test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l
   let version = 1;
   const mime: Record<string, string> = {
     ".js": "text/javascript",
+    ".txt": "text/plain",
     ".css": "text/css",
     ".html": "text/html",
     ".webmanifest": "application/manifest+json",

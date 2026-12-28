@@ -1,3 +1,4 @@
+import { ArchivePanel } from "./ArchivePanel";
 import { Offline } from "./Offline";
 import { useState, type ReactNode } from "react";
 import {
@@ -187,6 +188,7 @@ export default function Preferences({
           </label>
         </Panel>
         <BackupPanel />
+        <ArchivePanel />
       </div>
       <div className="settings-stack">
         {book && <LineSettings library={library} book={book} />}

@@ -2,6 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { mountChart } from "../chart/engine";
 import type { View } from "../drawing/projection";
 import { markerPrice, type Instrument, type Trade } from "./model";
+import { findBar } from "../market/history";
 import type { Candle } from "../market/kraken";
 import { format } from "./format";
 import type { ChartPoint } from "./useLedger";
@@ -120,9 +121,7 @@ export function Markers({
               true,
             );
             if (!point) return;
-            const bar = bars.find(
-              (b) => b.time === Date.parse(point.timeUtc) / 1000,
-            );
+            const bar = findBar(bars, Date.parse(point.timeUtc) / 1000);
             if (bar) pick({ ...point, close: bar.close });
           }}
         >
