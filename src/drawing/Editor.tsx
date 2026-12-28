@@ -1,11 +1,9 @@
-import { StyleFields } from "./StyleFields";
+import { StyleFields, FibLevels } from "./StyleFields";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Eye, EyeOff, Lock, LockOpen, Trash2, X } from "lucide-react";
 import { dates } from "../chart/engine";
 import {
   names,
-  ratios,
-  retracement,
   measurement,
   validDrawing,
   validPrice,
@@ -153,21 +151,6 @@ function Form({
       {(type === "rectangle" || type === "fib") && !valid && (
         <p role="alert">Scegli due date e due prezzi distinti.</p>
       )}
-      {type === "rectangle" && (
-        <label className="field">
-          Opacità · {style.opacity}%
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="1"
-            value={style.opacity}
-            onChange={(event) =>
-              setStyle({ opacity: event.target.valueAsNumber })
-            }
-          />
-        </label>
-      )}
       {type === "fib" && (
         <fieldset>
           <legend>Ritracciamento da B (0%) verso A (100%)</legend>
@@ -180,35 +163,14 @@ function Form({
           >
             Inverti A e B
           </button>
-          {ratios.map((r) => {
-            const chosen = style.levels!.includes(r);
-            return (
-              <label key={r} className="field">
-                <span>{r.replace(".", ",")}%</span>
-                <span>
-                  {valid &&
-                    retracement(anchors[0]!, anchors[1]!, r).replace(".", ",") +
-                      " USD"}
-                </span>
-                <input
-                  type="checkbox"
-                  aria-label={"Livello " + r.replace(".", ",") + "%"}
-                  checked={chosen}
-                  disabled={chosen && style.levels!.length === 1}
-                  onChange={() =>
-                    setStyle({
-                      levels: ratios.filter((v) =>
-                        v === r ? !chosen : style.levels!.includes(v),
-                      ),
-                    })
-                  }
-                />
-              </label>
-            );
-          })}
+          <FibLevels
+            style={style}
+            setStyle={setStyle}
+            anchors={valid ? anchors : undefined}
+          />
         </fieldset>
       )}
-      <StyleFields style={style} type={type} setStyle={setStyle} />
+      <StyleFields editing style={style} type={type} setStyle={setStyle} />
       {type === "trend" && (
         <label className="field">
           Estendi oltre B
@@ -277,13 +239,13 @@ export function Editor({ ui, zone }: { ui: DrawingUI; zone: string }) {
       className="drawing-dialog"
       ref={ref}
       aria-labelledby="drawing-title"
-      onCancel={ui.cancel}
+      onCancel={ui.closeEditor}
     >
       <div className="dialog-header">
         <h2 id="drawing-title">
           {item === "list" ? "Disegni" : names[item.type]}
         </h2>
-        <button aria-label="Chiudi" onClick={ui.cancel}>
+        <button aria-label="Chiudi" onClick={ui.closeEditor}>
           <X />
         </button>
       </div>

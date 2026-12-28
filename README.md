@@ -29,7 +29,7 @@ Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kr
 
 - **Scuro**, **Chiaro** e **Sistema** si applicano anche all’area del grafico. Sistema segue le variazioni di tema del dispositivo. Per impostazione iniziale l’app usa Scuro.
 - Scegliere scala, fuso e da uno a cinque intervalli rapidi. Griglia, volume, PMC attuale, simulazione, marcatori, riepilogo portafoglio e disegni hanno comandi indipendenti.
-- In **Stile predefinito** scegliere linea orizzontale o trend, modificare colore, spessore, tratto ed etichetta e premere **Salva stile**. Il livello orizzontale può mostrare il prezzo sull’asse. **Ripristina stile** carica i valori di partenza nell’anteprima. Salvare per applicarli ai prossimi disegni. L’editor del singolo oggetto consente anche di salvarne lo stile come predefinito.
+- In **Stile predefinito** scegliere lo strumento, modificare colore ed eventuali opzioni di tratto, opacità, livelli o etichetta e premere **Salva stile**. Il livello orizzontale può mostrare il prezzo sull’asse. **Ripristina stile** carica i valori di partenza nell’anteprima. Salvare per applicarli ai prossimi disegni. L’editor del singolo oggetto consente anche di salvarne lo stile come predefinito.
 
 ## Backup e ripristino
 
@@ -77,18 +77,18 @@ In **Portafoglio** selezionare lo strumento. Per un ETP il **PMC effettivo** è 
 
 ## Disegni sul grafico BTC/USD
 
-La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair. Scegliere uno strumento attiva il disegno. Toccare con un solo dito nell'area delle candele, poi confermare con **Salva**. Usare **Annulla** o **Esc** per uscire prima del salvataggio. Un secondo dito durante il gesto annulla quel gesto. Per tornare allo zoom, uscire dallo strumento.
+La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair. Scegliere uno strumento attiva il disegno. Premere nell’area delle candele, trascinare il dito o il mouse controllando l’anteprima e rilasciare per salvare con lo stile predefinito. Livello e Nota richiedono un solo tocco. Solo la nota apre subito l’editor. Usare **Annulla** o **Esc** per uscire prima del salvataggio. Un secondo dito durante il gesto annulla quel gesto. Per tornare allo zoom, uscire dallo strumento.
 
 | Strumento | Come si usa |
 |---|---|
 | Livello | Un tocco per il prezzo, modificabile in USD. Preset verde e rosso, colore libero, spessore 1/2/3 px e linea continua, tratteggiata o puntinata. Di serie si vede il prezzo sull’asse, senza etichetta sul grafico. |
-| Trend | Toccare A e B. Le due ancore sono indipendenti. Il segmento si può estendere oltre B. |
+| Trend | Trascinare da A a B. Le due ancore sono indipendenti. Il segmento si può estendere oltre B. |
 | Nota | Toccare un punto e scrivere testo semplice. Le note lunghe si leggono per intero in **Elenco**. |
-| Altro → Rettangolo | Selezionare due angoli opposti con orari e prezzi diversi. Impostare bordo, colore e opacità del riempimento da 0 a 100%. |
-| Altro → Fibonacci | Toccare A e B. Ogni livello si misura da B verso A con `B + (A − B) × percentuale / 100`. Selezionare fra 0, 23,6, 38,2, 50, 61,8, 78,6 e 100%. **Inverti A e B** inverte la direzione. In scala logaritmica ciascun prezzo viene proiettato separatamente. Se lo spazio è ridotto, le etichette ravvicinate vengono omesse. L’editor elenca i prezzi di tutti i livelli. |
-| Misura | Toccare prima A e poi B. Il riquadro mostra B − A in USD, la variazione percentuale rispetto ad A e il tempo effettivo trascorso fra i due istanti. |
+| Altro → Rettangolo | Trascinare tra due angoli opposti con orari e prezzi diversi. Impostare bordo, colore e opacità del riempimento da 0 a 100%. |
+| Altro → Fibonacci | Trascinare da A a B. Ogni livello si misura da B verso A con `B + (A − B) × percentuale / 100`. Selezionare fra 0, 23,6, 38,2, 50, 61,8, 78,6 e 100%. **Inverti A e B** inverte la direzione. In scala logaritmica ciascun prezzo viene proiettato separatamente. Se lo spazio è ridotto, le etichette ravvicinate vengono omesse. L’editor elenca i prezzi di tutti i livelli. |
+| Misura | Trascinare da A a B. Il riquadro mostra B − A in USD, la variazione percentuale rispetto ad A e il tempo effettivo trascorso fra i due istanti. |
 
-- **Seleziona** permette di toccare un oggetto e modificarlo, bloccarlo o eliminarlo. Trascinare il corpo per spostarlo o una maniglia per riposizionare una singola ancora. Lo spostamento viene salvato al rilascio. **Fine** riattiva la navigazione.
+- **Seleziona** e un tocco su un oggetto sbloccato aprono le impostazioni. Chiudere con la X per vedere le maniglie, bloccare o eliminare. Trascinare il corpo per spostarlo o una maniglia per riposizionare una singola ancora. Lo spostamento viene salvato al rilascio. **Fine** riattiva la navigazione.
 - **Elenco** permette di modificare anche gli oggetti fuori campo o con mercato indisponibile, nasconderli singolarmente o tutti insieme e sbloccarli. Lo stile predefinito è facoltativo e vale solo per i nuovi oggetti dello stesso tipo.
 - Le due frecce annullano e ripristinano l'ultima modifica, anche una cancellazione. Da tastiera usare Ctrl/Cmd+Z e Ctrl/Cmd+Shift+Z. La cronologia resta in memoria durante la sessione. Riaprendo l’app si recupera l’ultimo stato salvato.
 - Il tocco iniziale viene allineato al tempo della barra più vicina sulla scala. L’editor accetta orari UTC e mostra anche l’ora di Roma se selezionata. I prezzi si immettono senza separatori delle migliaia, con punto o virgola decimale. Le percentuali usano aritmetica decimale e la durata usa gli istanti UTC, indipendentemente da ora legale e lacune nel mercato.

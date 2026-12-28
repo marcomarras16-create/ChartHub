@@ -7,7 +7,13 @@ import {
 } from "react";
 import type { mountChart } from "../chart/engine";
 import { format } from "../ledger/format";
-import { measurement, retracement, type Drawing } from "./model";
+import {
+  createDrawing,
+  measurement,
+  retracement,
+  validDrawing,
+  type Drawing,
+} from "./model";
 import { move, type View, type Point } from "./projection";
 import type { DrawingUI } from "./useDrawings";
 
@@ -26,6 +32,7 @@ type Gesture = {
   moved?: boolean;
   id: number;
   start: Point;
+  draft?: Drawing;
   item?: Drawing;
   handle?: number;
 };
@@ -302,8 +309,8 @@ export function Layer({
   const [view, setView] = useState<View | null>(null);
   const [preview, setPreview] = useState<Drawing>();
   const gesture = useRef<Gesture | null>(null);
-  const fingers = useRef(new Set<number>());
-  const { mode, selected, visible, first, book } = ui;
+
+  const { mode, selected, visible, book } = ui;
   useEffect(() => {
     const chart = engine.current;
     return chart?.onView(() => setView(chart.view()));
@@ -313,8 +320,16 @@ export function Layer({
   }, [engine, zone, visible]);
   useEffect(() => {
     gesture.current = null;
-    fingers.current.clear();
     setPreview(undefined);
+    if (!mode) return;
+    function interrupt(event: globalThis.PointerEvent) {
+      if (gesture.current && gesture.current.id !== event.pointerId) {
+        gesture.current = null;
+        setPreview(undefined);
+      }
+    }
+    window.addEventListener("pointerdown", interrupt, true);
+    return () => window.removeEventListener("pointerdown", interrupt, true);
   }, [mode, selected?.id, ui.editor]);
   if (!view || !book) return null;
   const point = (e: PointerEvent<SVGSVGElement>) => {
@@ -322,14 +337,11 @@ export function Layer({
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
   function down(e: PointerEvent<SVGSVGElement>) {
-    if (!mode || e.button !== 0) return;
+    if (!mode || e.button !== 0 || !e.isPrimary || !view || !book) return;
+    const start = point(e);
+    const anchor = view.anchor(start, true);
+    if (!anchor && mode !== "select") return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    fingers.current.add(e.pointerId);
-    if (!e.isPrimary || fingers.current.size !== 1) {
-      gesture.current = null;
-      setPreview(undefined);
-      return;
-    }
     const target = e.target as Element;
     const id = target.closest("[data-id]")?.getAttribute("data-id");
     const handle = target.closest("[data-handle]")?.getAttribute("data-handle");
@@ -337,14 +349,17 @@ export function Layer({
       mode === "select" ? visible.find((d) => d.id === id) : undefined;
     gesture.current = {
       id: e.pointerId,
-      start: point(e),
+      start,
+      draft:
+        anchor && mode !== "select"
+          ? createDrawing(mode, [anchor], book.defaults)
+          : undefined,
       item,
       handle: handle ? Number(handle) : undefined,
     };
   }
   function update(e: PointerEvent<SVGSVGElement>, finish: boolean) {
     const g = gesture.current;
-    if (finish) fingers.current.delete(e.pointerId);
     if (!g || g.id !== e.pointerId || !view || !book) return;
     const p = point(e);
     const dragging = Math.hypot(p.x - g.start.x, p.y - g.start.y) > 5;
@@ -353,11 +368,27 @@ export function Layer({
       gesture.current = null;
       setPreview(undefined);
     }
-    if (mode !== "select") {
-      if (finish && !g.moved) {
-        const anchor = view.anchor(p, true);
-        if (anchor) ui.place(anchor);
+    if (g.draft) {
+      if (g.draft.type === "note" || g.draft.type === "level") {
+        if (finish && !g.moved) {
+          if (g.draft.type === "note") ui.edit(g.draft);
+          else void ui.save(g.draft);
+        }
+        return;
       }
+      const end = view.anchor(
+        {
+          x: Math.max(0, Math.min(view.width, p.x)),
+          y: Math.max(0, Math.min(view.height - 1, p.y)),
+        },
+        true,
+      );
+      const next =
+        end && dragging
+          ? { ...g.draft, anchors: [g.draft.anchors[0]!, end] }
+          : undefined;
+      if (!finish) setPreview(next);
+      else if (next && validDrawing(next)) void ui.save(next);
       return;
     }
     const item = g.item;
@@ -369,17 +400,15 @@ export function Layer({
       const moved = move(item, g.handle, g.start, p, view);
       if (!finish) setPreview(moved);
       else void ui.save(moved);
-    } else if (finish) ui.select(item.id);
+    } else if (finish && !g.moved) ui.select(item);
     else if (g.moved) setPreview(undefined);
   }
   function abort(e: PointerEvent<SVGSVGElement>) {
-    fingers.current.delete(e.pointerId);
     if (gesture.current?.id === e.pointerId) {
       gesture.current = null;
       setPreview(undefined);
     }
   }
-  const marker = first && view.project(first);
   return (
     <>
       <svg
@@ -402,7 +431,11 @@ export function Layer({
             active={(preview?.id ?? selected?.id) === item.id}
           />
         ))}
-        {marker && <Grip point={marker} index={0} color="#7abaff" />}
+        {preview && mode !== "select" && (
+          <g data-preview="true">
+            <Shape item={preview} view={view} active />
+          </g>
+        )}
       </svg>
       {mode && !ui.editor && (
         <span className="drawing-hint">
@@ -412,13 +445,11 @@ export function Layer({
               : selected
                 ? "Trascina per spostare"
                 : "Tocca un disegno"
-            : first
-              ? "Tocca il punto B"
-              : mode === "level"
-                ? "Tocca un prezzo"
-                : mode === "note"
-                  ? "Tocca il punto della nota"
-                  : "Tocca il punto A"}
+            : mode === "level"
+              ? "Tocca un prezzo"
+              : mode === "note"
+                ? "Tocca il punto della nota"
+                : "Trascina e rilascia"}
         </span>
       )}
     </>

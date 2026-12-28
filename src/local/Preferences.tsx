@@ -9,14 +9,20 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { periods } from "../market/kraken";
-import { defaultStyle, type Book, type Style } from "../drawing/model";
+import {
+  defaultStyle,
+  names,
+  type Tool,
+  type Book,
+  type Style,
+} from "../drawing/model";
 import type { Library } from "../drawing/useBook";
 import { StyleFields } from "../drawing/StyleFields";
 import type { ChartProps } from "../chart/options";
 import BackupPanel from "./BackupPanel";
 
 function LineSettings({ library, book }: { library: Library; book: Book }) {
-  const [type, choose] = useState<"level" | "trend">("level");
+  const [type, choose] = useState<Tool>("level");
   const [draft, setDraft] = useState<Style>();
   const [done, saved] = useState(false);
   const style = draft ?? book.defaults[type] ?? defaultStyle(type);
@@ -39,7 +45,7 @@ function LineSettings({ library, book }: { library: Library; book: Book }) {
     <Panel icon={Minus} title="Stile predefinito">
       <div className="style-fields">
         <div className="segments">
-          {(["level", "trend"] as const).map((key) => (
+          {(Object.keys(names) as Tool[]).map((key) => (
             <button
               key={key}
               aria-pressed={type === key}
@@ -49,7 +55,7 @@ function LineSettings({ library, book }: { library: Library; book: Book }) {
                 saved(false);
               }}
             >
-              {key === "level" ? "Linea orizzontale" : "Trend"}
+              {key === "level" ? "Linea orizzontale" : names[key]}
             </button>
           ))}
         </div>

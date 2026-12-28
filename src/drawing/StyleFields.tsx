@@ -1,9 +1,18 @@
-import { palette, type Tool, type Style } from "./model";
+import {
+  palette,
+  ratios,
+  retracement,
+  type Anchor,
+  type Tool,
+  type Style,
+} from "./model";
 export function StyleFields({
   style,
   type,
   setStyle,
+  editing,
 }: {
+  editing?: boolean;
   style: Style;
   type: Tool;
   setStyle: (patch: Partial<Style>) => void;
@@ -67,6 +76,24 @@ export function StyleFields({
           </div>
         </>
       )}
+      {type === "rectangle" && (
+        <label className="field">
+          Opacità · {style.opacity}%
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={style.opacity}
+            onChange={(event) =>
+              setStyle({ opacity: event.target.valueAsNumber })
+            }
+          />
+        </label>
+      )}
+      {type === "fib" && !editing && (
+        <FibLevels style={style} setStyle={setStyle} />
+      )}
       {level && (
         <label className="field">
           Prezzo sull’asse
@@ -87,6 +114,46 @@ export function StyleFields({
           />
         </label>
       )}
+    </>
+  );
+}
+export function FibLevels({
+  style,
+  setStyle,
+  anchors,
+}: {
+  style: Style;
+  setStyle: (patch: Partial<Style>) => void;
+  anchors?: Anchor[];
+}) {
+  return (
+    <>
+      {ratios.map((r) => {
+        const chosen = style.levels!.includes(r);
+        return (
+          <label key={r} className="field">
+            <span>{r.replace(".", ",")}%</span>
+            <span>
+              {anchors &&
+                retracement(anchors[0]!, anchors[1]!, r).replace(".", ",") +
+                  " USD"}
+            </span>
+            <input
+              type="checkbox"
+              aria-label={"Livello " + r.replace(".", ",") + "%"}
+              checked={chosen}
+              disabled={chosen && style.levels!.length === 1}
+              onChange={() =>
+                setStyle({
+                  levels: ratios.filter((v) =>
+                    v === r ? !chosen : style.levels!.includes(v),
+                  ),
+                })
+              }
+            />
+          </label>
+        );
+      })}
     </>
   );
 }

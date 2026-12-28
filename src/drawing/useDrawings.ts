@@ -1,19 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  createDrawing,
-  put,
-  validDrawing,
-  type Anchor,
-  type Drawing,
-  type Tool,
-} from "./model";
+import { put, validDrawing, type Drawing, type Tool } from "./model";
 import type { Library } from "./useBook";
 
 export function useDrawings(library: Library) {
   const { history, commit } = library;
   const book = history?.current;
   const [mode, setMode] = useState<Tool | "select" | null>(null);
-  const [first, setFirst] = useState<Anchor>();
   const [selection, select] = useState<string>();
   const [editor, edit] = useState<Drawing | "list">();
   const selected = book?.items.find((d) => d.id === selection);
@@ -24,22 +16,12 @@ export function useDrawings(library: Library) {
   );
   function cancel() {
     setMode(null);
-    setFirst(undefined);
     select(undefined);
     edit(undefined);
   }
   function choose(tool: typeof mode) {
     cancel();
     if (mode !== tool) setMode(tool);
-  }
-  function place(a: Anchor) {
-    if (!book || !mode || mode === "select") return;
-    if (mode !== "level" && mode !== "note" && !first) {
-      setFirst(a);
-      return;
-    }
-    edit(createDrawing(mode, first ? [first, a] : [a], book.defaults));
-    setFirst(undefined);
   }
   async function save(item: Drawing, asDefault = false) {
     if (!validDrawing(item)) {
@@ -79,14 +61,19 @@ export function useDrawings(library: Library) {
     library,
     book,
     mode,
-    first,
     editor,
     selected,
     visible,
     cancel,
     choose,
-    place,
-    select,
+    select(item: Drawing) {
+      select(item.id);
+      if (!item.locked) edit(item);
+    },
+    closeEditor() {
+      if (selected) edit(undefined);
+      else cancel();
+    },
     edit,
     save,
     remove,

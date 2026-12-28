@@ -1,3 +1,4 @@
+import { editLast } from "./gestures";
 import { test, expect, type Page } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -57,6 +58,7 @@ test("manifest, avvio senza rete, candele salvate, disegni e backup offline", as
     expect(info.files).toContain(new URL(icon.src, page.url()).href);
   await button(page, "Livello").click();
   await page.locator(".draw-layer").click();
+  await editLast(page, "Livello");
   await page.getByLabel("Prezzo USD").fill("64500");
   await button(page, "Salva").click();
   await expect(page.locator("[data-kind=level]")).toHaveCount(1);
