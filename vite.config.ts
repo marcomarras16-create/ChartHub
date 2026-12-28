@@ -17,6 +17,9 @@ function shell(): Plugin {
         "icon-192.png",
         "icon-512.png",
         "manifest.webmanifest",
+        "NOTICE.txt",
+        "lightweight-charts-LICENSE.txt",
+        "lightweight-charts-NOTICE.txt",
         ...Object.keys(bundle)
           .filter(
             (file) => file.startsWith("assets/") && /\.(css|js)$/.test(file),
