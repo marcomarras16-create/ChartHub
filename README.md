@@ -1,8 +1,12 @@
-# ChartHub · PR 7 — Storico esteso e preparazione al rilascio MVP
+# ChartHub · MVP per Cloudflare Pages Free
 
 Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
 
-**Stato del rilascio** · Build statica predisposta per GitHub Pages, senza pubblicazione. [Verifiche, fonti e controlli prima del rilascio](docs/Rilascio-MVP.md) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
+**Rilascio su origine dedicata** · [Collegamento GitHub, configurazione e verifica](docs/Rilascio-MVP.md#cloudflare-pages) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
+
+Cloudflare Pages serve solo `dist/` alla radice del progetto HTTPS. Usare `npm ci && npm run build:pages` con Node 24 e `SKIP_DEPENDENCY_INSTALL=1` su Pages. Nessun workflow GitHub Actions. **Save and Deploy** avvia la prima pubblicazione. Disabilitare i deploy automatici di produzione e anteprima come indicato nella guida.
+
+Kraken rimane il provider per scelta consapevole del proprietario. **L’autorizzazione formale all’uso dei dati non è stata verificata.** La build non distribuisce archivi. Un cambio di origine richiede esportazione e importazione manuale del backup.
 
 ## Avvio locale
 
@@ -131,7 +135,7 @@ npm run smoke
 
 - `HISTORY_SCREENSHOTS=1 npm run smoke -- history.spec` rigenera le quattro schermate della PR 7 su shell POSIX.
 - `verify` esegue lint, TypeScript strict, Vitest senza rete e build. Gli script singoli sono `lint`, `typecheck`, `test`, `build`.
-- `smoke` usa la build in dist e avvia la preview sotto /ChartHub/ (porta 4173 libera). Usa /usr/bin/chromium se disponibile, altrimenti installare con `npx playwright install chromium`. Playwright intercetta REST e WebSocket con fixture locali. Copre navigazione e reload, otto viewport, zoom, pan, crosshair, reset, preferenze, cambio intervallo, riconnessione ed errori.
+- `smoke` usa la build in dist e avvia la preview alla radice `/` (porta 4173 libera). Usa /usr/bin/chromium se disponibile, altrimenti installare con `npx playwright install chromium`. Playwright intercetta REST e WebSocket con fixture locali. Copre navigazione e reload, otto viewport, zoom, pan, crosshair, reset, preferenze, cambio intervallo, riconnessione ed errori.
 - `SCREENSHOTS=1 npm run smoke` su shell POSIX rigenera le [catture dei test](docs/screenshots/market/) a 390, 1024 e 1440 px, contrassegnate come simulate. [La prova di connessione](docs/screenshots/market/390-Connessione.png) è separata e usa gli endpoint reali.
 - Per una verifica indipendente avviare `npm run preview` dopo la build, senza Playwright, e aprire la scheda Rete. Verificare che il browser possa leggere la risposta di `https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1440`, che `wss://ws.kraken.com/v2` accetti la sottoscrizione OHLC e che un aggiornamento coincida con prezzo e orario a video. Cambiare intervallo, togliere la rete e ripristinarla, verificando che la candela corrente non si duplichi. Ripetere su Safari iPhone e iPad in entrambi gli orientamenti, anche dopo sospensione.
 

@@ -36,7 +36,9 @@ test("manifest, avvio senza rete, candele salvate, disegni e backup offline", as
   });
   expect(info.manifest.display).toBe("standalone");
   const base = new URL("./", page.url());
-  expect(base.pathname).toBe("/ChartHub/");
+  expect(base.pathname).toBe("/");
+  expect(info.files).toContain(base.href);
+  expect(info.files).not.toContain(new URL("index.html", base).href);
   expect(info.scope).toBe(base.href);
   expect(info.apple).toBe(new URL("icon-180.png", base).href);
   for (const field of ["scope", "start_url", "id"])
@@ -169,4 +171,34 @@ test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l
     server.closeAllConnections();
     server.close();
   }
+});
+
+test("un’altra origine non condivide IndexedDB, cache o worker di ChartHub", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  await page.goto("./");
+  await ready(page);
+  await expect(page.locator(".history")).toContainText("180 candele");
+  expect(
+    await page.evaluate(async () =>
+      (await indexedDB.databases()).map((db) => db.name),
+    ),
+  ).toContain("charthub-ledger");
+  const sibling = await context.newPage();
+  await sibling.route("**/sibling/", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Test</title>" }),
+  );
+  await sibling.goto("http://localhost:4173/sibling/");
+  const state = await sibling.evaluate(async () => ({
+    controlled: !!navigator.serviceWorker.controller,
+    databases: (await indexedDB.databases()).map((entry) => entry.name),
+    caches: await caches.keys(),
+  }));
+  expect(state.controlled).toBe(false);
+  expect(state.databases).not.toContain("charthub-ledger");
+  expect(state.caches).not.toContainEqual(
+    expect.stringMatching(/^charthub-shell:/),
+  );
 });

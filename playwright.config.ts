@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { existsSync } from "node:fs";
-const baseURL = "http://127.0.0.1:4173/ChartHub/";
+const baseURL = "http://127.0.0.1:4173/";
 export default defineConfig({
   testDir: "tests",
   timeout: 90000,
@@ -16,8 +16,7 @@ export default defineConfig({
   },
   webServer: {
     gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
-    command:
-      "npm run preview -- --base /ChartHub/ --host 127.0.0.1 --strictPort",
+    command: "npm run preview -- --host 127.0.0.1 --strictPort",
     url: baseURL,
   },
 });
