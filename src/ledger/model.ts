@@ -220,6 +220,14 @@ export function validate(book: Ledger) {
         .toUpperCase(),
     ),
   );
+  // Registra gli strumenti una volta sola anche durante il replay dei backup grandi.
+  const instruments = new Map(book.instruments.map((i) => [i.id, i]));
+  const grouped = new Map<string, Trade[]>();
+  for (const t of book.trades) {
+    const list = grouped.get(t.instrumentId) ?? [];
+    list.push(t);
+    grouped.set(t.instrumentId, list);
+  }
   for (const i of book.instruments) {
     requireValid(
       ["BTC", "ETP"].includes(i.kind) &&
@@ -231,17 +239,17 @@ export function validate(book: Ledger) {
         i.pricePrecision === 8,
       "Strumento non valido.",
     );
-    replay(i, book.trades);
+    replay(i, grouped.get(i.id) ?? []);
   }
   for (const t of book.trades)
     requireValid(
       Number.isSafeInteger(t.stableSequence) &&
         t.stableSequence > 0 &&
-        book.instruments.some((i) => i.id === t.instrumentId),
+        instruments.has(t.instrumentId),
       "Operazione non valida.",
     );
   for (const q of book.quotes) {
-    const i = book.instruments.find((i) => i.id === q.instrumentId);
+    const i = instruments.get(q.instrumentId);
     requireValid(
       i &&
         !usesKraken(i) &&

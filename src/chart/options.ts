@@ -1,6 +1,7 @@
 import { periods, record, type Period } from "../market/kraken";
 
 export type Options = {
+  theme: "dark" | "light" | "system";
   period: Period;
   quick: Period[];
   zone: "Europe/Rome" | "UTC";
@@ -13,6 +14,7 @@ export type Options = {
   showMarkers: boolean;
 };
 export const defaults: Options = {
+  theme: "dark",
   period: "1D",
   quick: ["15m", "1h", "4h", "1D", "1W"],
   zone: "Europe/Rome",
@@ -35,6 +37,7 @@ export function readOptions(): Options {
         (period) => Array.isArray(value.quick) && value.quick.includes(period),
       );
       return {
+        theme: "dark",
         period:
           periods.find((period) => period === value.period) ?? defaults.period,
         quick: quick.length && quick.length <= 5 ? quick : defaults.quick,
@@ -52,13 +55,6 @@ export function readOptions(): Options {
     /* Navigazione privata o preferenze non leggibili. */
   }
   return defaults;
-}
-export function storeOptions(options: Options) {
-  try {
-    localStorage.setItem("charthub-chart-v1", JSON.stringify(options));
-  } catch {
-    /* Il grafico resta utilizzabile in memoria. */
-  }
 }
 export type ChartProps = {
   options: Options;

@@ -31,7 +31,7 @@ async function level(page: Page, value: string, red = false, touch = false) {
 async function stored(page: Page) {
   return page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("charthub-drawings");
+      const request = indexedDB.open("charthub-ledger");
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });

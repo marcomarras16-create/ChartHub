@@ -134,7 +134,11 @@ function Summary({
           {manual
             ? "Quotazione manuale"
             : "Kraken · " +
-              (market.status === "Live" ? "Live" : "non live")}{" "}
+              (market.status === "Live"
+                ? "Live"
+                : market.status === "Offline"
+                  ? "Offline · dato non aggiornato"
+                  : "non live")}{" "}
           <b>{price ? format(price, u, false, 8) : "non disponibile"}</b>
           {asOf && <span>{dates(a.zone).full.format(new Date(asOf))}</span>}
         </div>

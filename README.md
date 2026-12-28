@@ -1,4 +1,4 @@
-# ChartHub · PR 5 — Simula
+# ChartHub · PR 6 — Rifinitura locale
 
 Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
 
@@ -17,7 +17,28 @@ Aprire l'indirizzo indicato da Vite. Servono soltanto i due endpoint pubblici Kr
 
 - Selezionare 1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W o 1M. Su schermi piccoli il selettore a destra apre l'elenco completo. In Impostazioni scegliere da uno a cinque intervalli rapidi e il fuso (Europa/Roma o UTC).
 - Trascinare per scorrere, usare la rotella o due dita per lo zoom, passare il mouse o tenere premuto per ispezionare data e OHLC. A e C indicano apertura e chiusura. La variazione in alto è rispetto all'apertura della candela più recente nell'intervallo scelto.
-- Volume (BTC), griglia e scala logaritmica sono indipendenti. Reset ripristina la finestra più recente e l'autoscala. Intervallo, stato del riepilogo e opzioni di visualizzazione restano nel localStorage dell'origine, se disponibile.
+- Volume (BTC), griglia e scala logaritmica sono indipendenti. Reset ripristina la finestra più recente e l'autoscala. Intervallo, stato del riepilogo e opzioni di visualizzazione sono salvati in IndexedDB insieme alle altre preferenze.
+
+## Impostazioni
+
+- **Scuro**, **Chiaro** e **Sistema** si applicano anche all’area del grafico. Sistema segue le variazioni di tema del dispositivo. Per impostazione iniziale l’app usa Scuro.
+- Scegliere scala, fuso e da uno a cinque intervalli rapidi. Griglia, volume, PMC attuale, simulazione, marcatori, riepilogo portafoglio e disegni hanno comandi indipendenti.
+- In **Stile predefinito** scegliere linea orizzontale o trend, modificare colore, spessore, tratto ed etichetta e premere **Salva stile**. Il livello orizzontale può mostrare il prezzo sull’asse. **Ripristina stile** carica i valori di partenza nell’anteprima. Salvare per applicarli ai prossimi disegni. L’editor del singolo oggetto consente anche di salvarne lo stile come predefinito.
+
+## Backup e ripristino
+
+**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi la cache Kraken, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
+
+1. Scegliere **Importa backup** e selezionare un file locale attendibile. Sono accettati JSON UTF-8 fino a 10 MiB con `schemaVersion: 1` e data UTC. L’app convalida i tipi e le proprietà con Zod, verifica ID, collegamenti, stili e decimali, quindi ricalcola l’intero storico per intercettare anche vendite impossibili. Gli ID ripetuti nel file lo rendono invalido.
+2. Confrontare le colonne **Ora**, **File** e **Dopo**. **Unisci** mantiene preferenze e stili predefiniti locali e importa le voci nuove. Identifica gli oggetti per ID e le quotazioni per strumento. Ignora duplicati già presenti e blocca conflitti tra dati diversi con lo stesso ID. Alle nuove operazioni assegna sequenze libere in ordine di origine. A parità di orario le voci locali precedono quelle importate. Operazioni con ID diversi restano distinte.
+3. **Sostituisci** rimpiazza anche le preferenze ed elimina i dati assenti dal file. Con **Annulla** si esce senza scritture. Per procedere premere la conferma della modalità scelta. Dopo il successo l’app si ricarica. Ricaricare anche le altre schede.
+4. **Recupera copia preventiva** riapre in anteprima lo stato locale precedente all’ultima importazione. Scegliere **Sostituisci** e confermare per ripristinarlo integralmente. È conservata una sola copia locale, aggiornata a ciascuna importazione riuscita. Cancellare i dati del sito elimina anche questa copia.
+
+Una transazione IndexedDB confronta le tre revisioni lette in anteprima e salva insieme la copia preventiva, il portafoglio, le annotazioni e le preferenze. Un conflitto fra schede, un errore o spazio insufficiente annullano l’intera operazione. La validazione controlla struttura e coerenza contabile. Non autentica il mittente né rileva una modifica plausibile dei valori.
+
+### Aggiornamento dalla PR 5
+
+Alla prima apertura chiudere eventuali schede della vecchia versione. La versione 2 di `charthub-ledger` conserva il portafoglio e importa una volta il documento BTC/USD da `charthub-drawings` e le impostazioni da `charthub-chart-v1` in localStorage. La migrazione conserva gli originali, impedisce nuove scritture della versione 1 e non rilegge gli originali dopo una sostituzione. Evitare di alternare le versioni sulla stessa origine. Esportare un file appena possibile.
 
 ## Portafoglio e operazioni
 
@@ -35,7 +56,7 @@ Il costo medio ponderato mobile è contabile, senza finalità fiscali. Ogni acqu
 
 I valori immessi restano stringhe decimali. Il replay con decimal.js (80 cifre significative) ordina per istante UTC e sequenza stabile e arrotonda a fini di visualizzazione. Anche una correzione retroattiva viene rifiutata se causerebbe una vendita allo scoperto in qualsiasi momento. Nessuna somma fra strumenti o valute differenti.
 
-IndexedDB `charthub-ledger`, versione 1, memorizza strumenti, operazioni e quotazioni in una transazione unica con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti. Backup e sincronizzazione restano fuori ambito.
+IndexedDB `charthub-ledger`, versione 2, memorizza strumenti, operazioni e quotazioni con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti.
 
 ## Simula acquisto
 
@@ -57,6 +78,8 @@ La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair.
 | Livello | Un tocco per il prezzo, modificabile in USD. Preset verde e rosso, colore libero, spessore 1/2/3 px e linea continua, tratteggiata o puntinata. Di serie si vede il prezzo sull’asse, senza etichetta sul grafico. |
 | Trend | Toccare A e B. Le due ancore sono indipendenti. Il segmento si può estendere oltre B. |
 | Nota | Toccare un punto e scrivere testo semplice. Le note lunghe si leggono per intero in **Elenco**. |
+| Altro → Rettangolo | Selezionare due angoli opposti con orari e prezzi diversi. Impostare bordo, colore e opacità del riempimento da 0 a 100%. |
+| Altro → Fibonacci | Toccare A e B. Ogni livello si misura da B verso A con `B + (A − B) × percentuale / 100`. Selezionare fra 0, 23,6, 38,2, 50, 61,8, 78,6 e 100%. **Inverti A e B** inverte la direzione. In scala logaritmica ciascun prezzo viene proiettato separatamente. Se lo spazio è ridotto, le etichette ravvicinate vengono omesse. L’editor elenca i prezzi di tutti i livelli. |
 | Misura | Toccare prima A e poi B. Il riquadro mostra B − A in USD, la variazione percentuale rispetto ad A e il tempo effettivo trascorso fra i due istanti. |
 
 - **Seleziona** permette di toccare un oggetto e modificarlo, bloccarlo o eliminarlo. Trascinare il corpo per spostarlo o una maniglia per riposizionare una singola ancora. Lo spostamento viene salvato al rilascio. **Fine** riattiva la navigazione.
@@ -66,7 +89,7 @@ La modalità iniziale lascia al grafico lo scorrimento, il pinch e il crosshair.
 
 ### Persistenza e coordinate
 
-IndexedDB `charthub-drawings` è separato dalla cache Kraken. La transazione verifica la revisione dei dati per evitare di sovrascrivere modifiche fatte in un'altra scheda. In caso di conflitto ricaricare la scheda prima di riprovare. Le annotazioni sono legate al browser, profilo e origine, inclusa la porta. Eliminare i dati del sito può cancellarle definitivamente. Backup e sincronizzazione restano fuori ambito.
+Lo store `annotations` di `charthub-ledger` è separato dalla cache Kraken. La transazione verifica la revisione dei dati per evitare di sovrascrivere modifiche fatte in un'altra scheda. In caso di conflitto ricaricare la scheda prima di riprovare. Le annotazioni sono legate al browser, profilo e origine, inclusa la porta. Eliminare i dati del sito può cancellarle definitivamente.
 
 Le ancore memorizzano prezzi USD decimali e istanti UTC ISO, senza pixel o indici di candela. La primitiva di Lightweight Charts aggiorna proiezione SVG e prezzi sull'asse dopo cambi di viewport, scala e intervallo. Gli istanti fra le barre sono proiettati fra gli indici corrispondenti. I dati fuori finestra restano salvati e non vengono spostati sull'ultima candela disponibile.
 
@@ -76,9 +99,15 @@ Le ancore memorizzano prezzi USD decimali e istanti UTC ISO, senza pixel o indic
 
 Kraken limita la risposta alle ultime **720 barre** circa, inclusa quella in formazione. A 1m sono al massimo circa 12 ore, a 1D circa due anni. Non è possibile recuperare arbitrariamente il passato tramite paginazione. La didascalia riporta conteggio, prima data disponibile e possibili lacune. Nessuna interpolazione. Per 1M si aggregano i giorni UTC di ogni mese di calendario. Un mese storico troncato o con giorni mancanti viene escluso. Il mese corrente è parziale e richiede tutti i giorni dal primo a quello di ricezione, inclusa la giornata aperta.
 
-La cache IndexedDB `charthub-market` conserva uno snapshot per intervallo, massimo 720 barre ciascuno, con orari ISO UTC. 1M condivide i giorni di 1D. La cache è separata dai dati utente e può essere cancellata dal browser. Senza rete l'app già caricata mostra l'ultimo dato disponibile o lo stato vuoto. Il manifest PWA è presente, il caricamento della shell offline a freddo resta fuori ambito.
+La cache IndexedDB `charthub-market` conserva uno snapshot per intervallo, massimo 720 barre ciascuno, con orari ISO UTC. 1M condivide i giorni di 1D. La cache è separata dai dati utente e può essere cancellata dal browser. Senza rete l’app mostra il dato salvato con orario, stato Offline e avviso di mancato aggiornamento, oppure segnala l’assenza di dati per l’intervallo.
 
 Solo un aggiornamento WebSocket dell'intervallo corrente abilita **Live**. In riconnessione si usa REST ogni 30 secondi, con attese crescenti dopo errori (10–120 s). Il socket ritenta dopo 5–60 s. La pagina nascosta sospende l'attività. Ritorno in primo piano e ripristino della rete avviano una nuova sincronizzazione. Se la cache è inaccessibile, l'app può continuare in memoria.
+
+## Installazione e uso offline
+
+La build di produzione usa un service worker su HTTPS o localhost. Per provarlo eseguire `npm run build` e `npm run preview`. La modalità di sviluppo lo esclude. Aprire l’app online e attendere **App pronta per l’uso offline** in Impostazioni. Visitare gli intervalli da conservare. Su iPhone/iPad in Safari scegliere **Condividi → Aggiungi alla schermata Home**. Nei browser che lo consentono usare **Installa app**. Aprire anche la versione installata online e verificare la disponibilità dei dati sul dispositivo prima di scollegarsi.
+
+La cache della versione contiene solo i file statici della build, inclusa la sezione Impostazioni. App, quotazioni e dati personali hanno archivi separati. La nuova versione attende la chiusura delle schede aperte. Usare **Controlla aggiornamenti**, salvare le modifiche, chiudere tutte le finestre di ChartHub e riaprire. L’attivazione rimuove solo le vecchie cache dell’app nello stesso percorso. Browser, profili e installazioni possono usare spazi di archiviazione separati. Usare il backup per trasferire dati tra origini o dispositivi.
 
 ## Controlli locali
 
@@ -122,3 +151,11 @@ Dopo `npm run verify`, eseguire `npm run smoke` per tutte le regressioni o `SIM_
 1. In un archivio di prova creare un ETP in EUR e inserire un saldo di 1.000 quote, costo totale 9.400 €, riferimento BTC/USD 68.100 e cambio 1,12. Verificare PMC effettivo 9,40 € e stima 68.100 USD.
 2. Inserire 3.000 € a 45.000 USD, lasciare invariato il cambio e non aggiungere commissioni. Il calcolo `(9400 + 3000) / (9400 / 68100 + 3000 / 45000)` restituisce **60.576,76 USD** (−11,05%). Con cambio futuro 1,20 e commissione 10 € si ottengono 60.205,35 USD.
 3. Controllare le due linee e le preferenze indipendenti. Azzerare lo scenario e verificare che rimangano soltanto il PMC corrente e le operazioni reali. Il test confronta anche il contenuto di IndexedDB prima e dopo la simulazione.
+
+### Verifica della rifinitura locale
+
+Dopo la build, `LOCAL_SCREENSHOTS=1 npm run smoke -- backup.spec local.spec pwa.spec` rigenera le [catture della PR 6](docs/screenshots/local/) con dati di prova. Per l’intera suite usare `npm run verify` e poi `npm run smoke`.
+
+- In un profilo di prova esportare dati con decimali, note, disegni e quotazioni. Riaprire il file, annullare, unire due volte, sostituire e recuperare la copia preventiva. Confrontare i record dopo la ricarica. I test simulano anche un errore di scrittura a metà transazione e un conflitto fra schede.
+- Dopo il primo caricamento chiudere la scheda, disattivare la rete e riaprire. Controllare candele salvate, intervallo senza cache, annotazioni e backup. Il test di aggiornamento serve due revisioni in locale e controlla la conservazione dei dati e delle cache estranee.
+- Verificare su Safari fisico l’installazione dalla schermata Home, gli aggiornamenti, la rotazione, le aree sicure, lo zoom e la tastiera. I test automatici si svolgono in Chromium con touch emulato e provider simulato.

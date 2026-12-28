@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   createDrawing,
   put,
+  validDrawing,
   type Anchor,
   type Drawing,
   type Tool,
@@ -33,7 +34,7 @@ export function useDrawings(library: Library) {
   }
   function place(a: Anchor) {
     if (!book || !mode || mode === "select") return;
-    if ((mode === "trend" || mode === "measure") && !first) {
+    if (mode !== "level" && mode !== "note" && !first) {
       setFirst(a);
       return;
     }
@@ -41,6 +42,10 @@ export function useDrawings(library: Library) {
     setFirst(undefined);
   }
   async function save(item: Drawing, asDefault = false) {
+    if (!validDrawing(item)) {
+      cancel();
+      return;
+    }
     if (book && (await commit(put(book, item, asDefault)))) cancel();
   }
   async function remove(item: Drawing) {

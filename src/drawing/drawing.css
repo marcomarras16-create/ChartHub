@@ -136,8 +136,8 @@
 .drawing-dialog::backdrop {
   background: #01081066;
 }
-.drawing-dialog button,
-.drawing-dialog .field,
+:is(.drawing-dialog, .style-fields) button,
+:is(.drawing-dialog, .style-fields) .field,
 .dialog-header,
 .dialog-actions,
 .segments,
@@ -147,7 +147,7 @@
   align-items: center;
   gap: 7px;
 }
-.drawing-dialog button {
+:is(.drawing-dialog, .style-fields) button {
   justify-content: center;
   font-size: 14px;
 }
@@ -193,14 +193,14 @@
   border: 0;
   min-width: 0;
 }
-.drawing-dialog .field {
+:is(.drawing-dialog, .style-fields) .field {
   font-size: 14px;
   min-height: 51px;
   justify-content: space-between;
   border-bottom: var(--line);
   flex-wrap: wrap;
 }
-.drawing-dialog input,
+:is(.drawing-dialog, .style-fields) input,
 .drawing-dialog textarea {
   background: #08141f;
   border: 1px solid #395268;
@@ -222,7 +222,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.drawing-dialog input[type="checkbox"] {
+:is(.drawing-dialog, .style-fields) input[type="checkbox"] {
   width: 22px;
   margin: 0 4px;
   cursor: pointer;
@@ -249,7 +249,7 @@
 .segments {
   gap: 3px;
 }
-.drawing-dialog .swatches button {
+:is(.drawing-dialog, .style-fields) .swatches button {
   padding: 0;
   min-width: 40px;
   background: none;
@@ -275,7 +275,7 @@
   padding: 5px 0;
   flex-wrap: wrap;
 }
-.drawing-dialog .segments button {
+:is(.drawing-dialog, .style-fields) .segments button {
   flex: 1;
   border: var(--line);
   flex-direction: column;
@@ -331,14 +331,27 @@
       max(12px, env(safe-area-inset-right));
     max-height: 82dvh;
   }
-  .drawing-dialog .field {
+  :is(.drawing-dialog, .style-fields) .field {
     font-size: 13px;
   }
   .drawing-dialog input[type="datetime-local"] {
     max-width: 72%;
     font-size: 16px;
   }
-  .drawing-dialog .segments button {
+  :is(.drawing-dialog, .style-fields) .segments button {
     padding-inline: 6px;
+  }
+}
+.drawing-dialog input[type="range"] {
+  width: 50%;
+  padding: 0;
+}
+@media (min-width: 741px) and (max-width: 1120px) {
+  .chart-actions .tools button {
+    padding-inline: 4px;
+    min-width: 44px;
+  }
+  .chart-actions .draw-tools button {
+    min-width: 48px;
   }
 }

@@ -1,9 +1,11 @@
+import { StyleFields } from "./StyleFields";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Check, Eye, EyeOff, Lock, LockOpen, Trash2, X } from "lucide-react";
 import { dates } from "../chart/engine";
 import {
   names,
-  palette,
+  ratios,
+  retracement,
   measurement,
   validDrawing,
   validPrice,
@@ -148,72 +150,65 @@ function Form({
       {type === "measure" && valid && (
         <p className="result">{measurement(anchors[0]!, anchors[1]!)}</p>
       )}
-      <div className="field">
-        Colore
-        <div className="swatches">
-          {palette.map((color, i) => (
-            <button
-              type="button"
-              key={color}
-              aria-label={["Verde", "Rosso", "Blu", "Arancione", "Bianco"][i]}
-              aria-pressed={style.color === color}
-              onClick={() => setStyle({ color })}
-            >
-              <i style={{ background: color }} />
-            </button>
-          ))}
-          <input
-            aria-label="Colore personalizzato"
-            type="color"
-            value={style.color}
-            onChange={(e) => setStyle({ color: e.target.value })}
-          />
-        </div>
-      </div>
-      {type !== "note" && (
-        <>
-          <div className="field">
-            Spessore
-            <div className="segments">
-              {([1, 2, 3] as const).map((width) => (
-                <button
-                  type="button"
-                  key={width}
-                  aria-pressed={style.width === width}
-                  onClick={() => setStyle({ width })}
-                >
-                  {width} px
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="segments">
-            {(["solid", "dashed", "dotted"] as const).map((dash, i) => (
-              <button
-                type="button"
-                key={dash}
-                aria-pressed={style.dash === dash}
-                onClick={() => setStyle({ dash })}
-              >
-                <i
-                  style={{ borderTopStyle: dash, borderTopColor: style.color }}
-                />
-                {["Continuo", "Tratteggiato", "Puntinato"][i]}
-              </button>
-            ))}
-          </div>
-        </>
+      {(type === "rectangle" || type === "fib") && !valid && (
+        <p role="alert">Scegli due date e due prezzi distinti.</p>
       )}
-      {level && (
+      {type === "rectangle" && (
         <label className="field">
-          Prezzo sull’asse
+          Opacità · {style.opacity}%
           <input
-            type="checkbox"
-            checked={style.showPrice}
-            onChange={(e) => setStyle({ showPrice: e.target.checked })}
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={style.opacity}
+            onChange={(event) =>
+              setStyle({ opacity: event.target.valueAsNumber })
+            }
           />
         </label>
       )}
+      {type === "fib" && (
+        <fieldset>
+          <legend>Ritracciamento da B (0%) verso A (100%)</legend>
+          <button
+            className="visibility"
+            type="button"
+            onClick={() =>
+              setDraft({ ...draft, anchors: [...anchors].reverse() })
+            }
+          >
+            Inverti A e B
+          </button>
+          {ratios.map((r) => {
+            const chosen = style.levels!.includes(r);
+            return (
+              <label key={r} className="field">
+                <span>{r.replace(".", ",")}%</span>
+                <span>
+                  {valid &&
+                    retracement(anchors[0]!, anchors[1]!, r).replace(".", ",") +
+                      " USD"}
+                </span>
+                <input
+                  type="checkbox"
+                  aria-label={"Livello " + r.replace(".", ",") + "%"}
+                  checked={chosen}
+                  disabled={chosen && style.levels!.length === 1}
+                  onChange={() =>
+                    setStyle({
+                      levels: ratios.filter((v) =>
+                        v === r ? !chosen : style.levels!.includes(v),
+                      ),
+                    })
+                  }
+                />
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+      <StyleFields style={style} type={type} setStyle={setStyle} />
       {type === "trend" && (
         <label className="field">
           Estendi oltre B
@@ -226,14 +221,6 @@ function Form({
       )}
       {(level || type === "trend") && (
         <>
-          <label className="field">
-            Etichetta
-            <input
-              type="checkbox"
-              checked={style.labelVisible}
-              onChange={(e) => setStyle({ labelVisible: e.target.checked })}
-            />
-          </label>
           {style.labelVisible && (
             <label className="field">
               Testo

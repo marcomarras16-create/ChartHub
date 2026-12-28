@@ -78,6 +78,7 @@ const controls = [
 ] as const;
 
 export function MarketChart({
+  light,
   options,
   change,
   library,
@@ -85,6 +86,7 @@ export function MarketChart({
   simulation,
   retry,
 }: ChartProps & {
+  light: boolean;
   library: Library;
   account: Account;
   simulation: Simulation;
@@ -145,7 +147,10 @@ export function MarketChart({
       engine.current = null;
     };
   }, [period, zone]);
-  useLayoutEffect(() => engine.current?.configure(options), [options]);
+  useLayoutEffect(
+    () => engine.current?.configure(options, light),
+    [options, light],
+  );
   useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
 
   return (
@@ -184,7 +189,14 @@ export function MarketChart({
             "Nessun dato ricevuto"
           )}
         </span>
-        {status !== "Live" && snapshot && <b>Ultimo dato · non live</b>}
+        {status !== "Live" && snapshot && (
+          <b>
+            {status === "Offline"
+              ? "Dato salvato · non aggiornato"
+              : "Ultimo dato"}{" "}
+            · non live
+          </b>
+        )}
         {market.cacheError && <span>Cache non disponibile</span>}
         {market.historyError && <span>Storico Kraken non disponibile</span>}
         {(status === "Errore" || status === "In ritardo") && (

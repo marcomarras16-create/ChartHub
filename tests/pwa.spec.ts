@@ -1,0 +1,154 @@
+import { test, expect, type Page } from "@playwright/test";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
+import { fixture } from "./provider";
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const go = (page: Page, name: string) =>
+  page.getByRole("link", { name, exact: true }).click();
+async function ready(page: Page) {
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+}
+test("manifest, avvio senza rete, candele salvate, disegni e backup offline", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await fixture(page);
+  await page.goto("./");
+  await expect(page.locator(".history")).toContainText("180 candele");
+  await ready(page);
+  const info = await page.evaluate(async () => {
+    const keys = await caches.keys();
+    const cache = await caches.open(
+      keys.find((k) => k.startsWith("charthub-shell:"))!,
+    );
+    const manifest = await cache.match("./manifest.webmanifest");
+    return {
+      files: (await cache.keys()).map((item) => item.url),
+      manifest: await manifest?.json(),
+    };
+  });
+  expect(info.manifest.display).toBe("standalone");
+  expect(
+    info.files.every((url) => url.startsWith(new URL("./", page.url()).href)),
+  ).toBe(true);
+  for (const icon of info.manifest.icons)
+    expect(info.files).toContain(new URL(icon.src, page.url()).href);
+  await button(page, "Livello").click();
+  await page.locator(".draw-layer").click();
+  await page.getByLabel("Prezzo USD").fill("64500");
+  await button(page, "Salva").click();
+  await expect(page.locator("[data-kind=level]")).toHaveCount(1);
+  await context.setOffline(true);
+  await expect(page.getByRole("status")).toHaveText("Offline");
+  await page.close();
+  const offline = await context.newPage();
+  await offline.setViewportSize({ width: 1024, height: 768 });
+  await offline.goto("./#grafico");
+  await expect(offline.getByRole("status")).toHaveText("Offline");
+  await expect(offline.locator(".market-info")).toContainText("non aggiornato");
+  await expect(offline.locator(".history")).toContainText("180 candele");
+  await expect(offline.locator("[data-kind=level]")).toHaveCount(1);
+  if (process.env.LOCAL_SCREENSHOTS) {
+    await offline.addStyleTag({
+      content:
+        '.brand::after{content:"TEST · DATI SIMULATI";font:bold 10px system-ui;color:var(--orange);letter-spacing:0}',
+    });
+    await offline.screenshot({
+      path: "docs/screenshots/local/1024-Offline.png",
+    });
+  }
+  await button(offline, "1h").click();
+  await expect(offline.locator(".empty")).toContainText("Nessun dato in cache");
+  await go(offline, "Impostazioni");
+  await expect(offline.getByText("App pronta per l’uso offline")).toBeVisible();
+  const downloaded = offline.waitForEvent("download");
+  await button(offline, "Esporta backup").click();
+  expect(
+    JSON.parse(readFileSync(await (await downloaded).path(), "utf8"))
+      .annotations,
+  ).toHaveLength(1);
+});
+
+test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l’attivazione", async ({
+  page,
+  context,
+}) => {
+  // Origine effimera locale con due revisioni della stessa build, senza modificare dist.
+  let version = 1;
+  const mime: Record<string, string> = {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".webmanifest": "application/manifest+json",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+  };
+  const server = createServer((req, res) => {
+    const path = req.url === "/app/" ? "index.html" : req.url?.slice(5);
+    if (!path || !/^([\w-]+\/)?[\w.-]+$/.test(path) || !mime[extname(path)]) {
+      res.writeHead(404).end();
+      return;
+    }
+    try {
+      const body = readFileSync("dist/" + path);
+      res.writeHead(200, {
+        "Content-Type": mime[extname(path)]!,
+        "Cache-Control": "no-store",
+      });
+      if (path === "sw.js")
+        res.end(
+          body.toString().replace(/"[a-f0-9]{64}"/, '"test-' + version + '"'),
+        );
+      else if (path === "index.html")
+        res.end(
+          body
+            .toString()
+            .replace("<title>ChartHub", "<title>ChartHub " + version),
+        );
+      else res.end(body);
+    } catch {
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error();
+    const root = "http://127.0.0.1:" + address.port + "/app/";
+    await fixture(page);
+    await page.goto(root + "#portafoglio");
+    await ready(page);
+    await button(page, "Nuovo ETP").click();
+    await page.getByLabel("Nome ETP").fill("Titolo di prova");
+    await button(page, "Salva ETP").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await go(page, "Impostazioni");
+    await button(page, "Chiaro").click();
+    await page.evaluate(() => caches.open("altra-app").then(() => true));
+    version = 2;
+    await button(page, "Controlla aggiornamenti").click();
+    await expect(page.getByText("Aggiornamento pronto")).toBeVisible();
+    await expect(page).toHaveTitle("ChartHub 1");
+    await page.close();
+    const updated = await context.newPage();
+    await fixture(updated);
+    await updated.goto(root + "#portafoglio");
+    await expect(updated).toHaveTitle("ChartHub 2");
+    await expect(updated.locator("html")).toHaveAttribute(
+      "data-theme",
+      "light",
+    );
+    await expect(updated.getByLabel("Strumento")).toContainText(
+      "Titolo di prova",
+    );
+    expect(await updated.evaluate(() => caches.keys())).toEqual(
+      expect.arrayContaining(["altra-app", expect.stringMatching(/test-2$/)]),
+    );
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
