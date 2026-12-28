@@ -1,0 +1,52 @@
+.backup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.backup button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: var(--line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.backup-actions button {
+  flex: 1;
+  padding: 5px;
+}
+.backup button svg {
+  flex: none;
+}
+.backup .recover {
+  margin-top: 8px;
+  width: 100%;
+  color: var(--mint);
+}
+.backup p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.backup .warning,
+.backup [role="alert"] {
+  color: var(--orange);
+}
+.restore table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 14px;
+}
+.restore th,
+.restore td {
+  padding: 9px 3px;
+  border-bottom: var(--line);
+}
+.restore tr th:first-child {
+  text-align: left;
+}
+.restore td:last-child {
+  color: var(--mint);
+  font-weight: 700;
+}

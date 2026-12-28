@@ -2,7 +2,9 @@ import {
   StrictMode,
   useState,
   useEffect,
-  useLayoutEffect,
+  lazy,
+  Suspense,
+  useRef,
   type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
@@ -10,31 +12,32 @@ import {
   ChartNoAxesCombined,
   Wallet,
   Settings,
-  Database,
   SlidersHorizontal,
   Bitcoin,
   type LucideIcon,
 } from "lucide-react";
 import { route, pages } from "./routes";
 import { MarketChart } from "./chart/MarketChart";
-import {
-  readOptions,
-  storeOptions,
-  type ChartProps,
-  type Options,
-} from "./chart/options";
+import { readOptions, type ChartProps, type Options } from "./chart/options";
 import { periods } from "./market/kraken";
 import { useBook } from "./drawing/useBook";
+import {
+  readSettings,
+  writeSettings,
+  type Settings as SavedSettings,
+} from "./local/database";
 import "./style.css";
 import "./drawing/drawing.css";
 import "./ledger/ledger.css";
 import "./simulation/simulation.css";
+import "./local/local.css";
 import { useSimulation } from "./simulation/useSimulation";
 import { Portfolio } from "./ledger/Portfolio";
 import { LedgerEditor } from "./ledger/Editor";
 import { useLedger } from "./ledger/useLedger";
 import { watchMarket, type Market } from "./market/feed";
 
+const BackupPanel = lazy(() => import("./local/BackupPanel"));
 const navigation = {
   grafico: [ChartNoAxesCombined, "Grafico"],
   portafoglio: [Wallet, "Portafoglio"],
@@ -121,27 +124,27 @@ function Preferences({ options, change }: ChartProps) {
           })}
         </div>
       </Panel>
-      <Panel icon={Database} title="Dati di mercato">
-        <p>
-          Cache locale delle ultime 720 candele per intervallo Kraken. Per i
-          mesi si usano i giorni UTC disponibili.
-        </p>
-        <p>
-          Il portafoglio è salvato separatamente in questo browser. Cancellare i
-          dati del sito elimina anche operazioni, strumenti e quotazioni
-          manuali.
-        </p>
-      </Panel>
+      <Suspense fallback={<p>Caricamento backup…</p>}>
+        <BackupPanel />
+      </Suspense>
     </div>
   );
 }
-function App() {
+function App({ saved }: { saved?: SavedSettings }) {
   const library = useBook();
-  const [options, setOptions] = useState(readOptions);
+  const [options, setOptions] = useState(() => saved?.options ?? readOptions());
+  const current = useRef(options);
+  const revision = useRef(saved?.revision ?? 0);
+  const [failed, setFailed] = useState(!saved);
   function change(patch: Partial<Options>) {
-    setOptions((prev) => ({ ...prev, ...patch }));
+    const next = { ...current.current, ...patch };
+    current.current = next;
+    setOptions(next);
+    if (!failed)
+      void writeSettings({ options: next, revision: revision.current++ }).catch(
+        () => setFailed(true),
+      );
   }
-  useLayoutEffect(() => storeOptions(options), [options]);
   const [page, setPage] = useState(() => route(location.hash));
   const [feed, setFeed] = useState<{
     period: Options["period"];
@@ -195,6 +198,12 @@ function App() {
         </nav>
       </header>
       <main key={page}>
+        {failed && (
+          <p role="alert">
+            Preferenze non salvate. Controlla lo spazio e ricarica se hai
+            modificato i dati in un’altra scheda.
+          </p>
+        )}
         {page !== "grafico" && (
           <div className="heading">
             <h1>{navigation[page][1]}</h1>
@@ -227,8 +236,13 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+void readSettings()
+  .catch(() => undefined)
+  .then((saved) =>
+    root.render(
+      <StrictMode>
+        <App saved={saved} />
+      </StrictMode>,
+    ),
+  );
