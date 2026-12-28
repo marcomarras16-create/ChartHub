@@ -78,6 +78,7 @@ const controls = [
 ] as const;
 
 export function MarketChart({
+  light,
   options,
   change,
   library,
@@ -85,6 +86,7 @@ export function MarketChart({
   simulation,
   retry,
 }: ChartProps & {
+  light: boolean;
   library: Library;
   account: Account;
   simulation: Simulation;
@@ -145,7 +147,10 @@ export function MarketChart({
       engine.current = null;
     };
   }, [period, zone]);
-  useLayoutEffect(() => engine.current?.configure(options), [options]);
+  useLayoutEffect(
+    () => engine.current?.configure(options, light),
+    [options, light],
+  );
   useLayoutEffect(() => engine.current?.render(bars), [bars, zone]);
 
   return (

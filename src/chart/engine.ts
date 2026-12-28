@@ -269,9 +269,28 @@ export function mountChart(
       cancelAnimationFrame(frame);
       chart.remove();
     },
-    configure({ log, grid, volume }: Options) {
-      const lines = { visible: grid, color: "#142634" };
-      chart.applyOptions({ grid: { vertLines: lines, horzLines: lines } });
+    configure({ log, grid, volume }: Options, light: boolean) {
+      const lines = { visible: grid, color: light ? "#d9e3ea" : "#142634" };
+      const borderColor = light ? "#b5c8d6" : "#223345";
+      chart.applyOptions({
+        layout: {
+          background: {
+            type: ColorType.Solid,
+            color: light ? "#f3f7fa" : "#060f18",
+          },
+          textColor: light ? "#354b5d" : "#b9cbda",
+        },
+        rightPriceScale: { borderColor },
+        timeScale: { borderColor },
+        grid: { vertLines: lines, horzLines: lines },
+      });
+      candles.applyOptions({
+        upColor: light ? "#008569" : upColor,
+        wickUpColor: light ? "#008569" : upColor,
+        priceLineColor: light ? "#007762" : "#00dcb8",
+        downColor: light ? "#cc2847" : downColor,
+        wickDownColor: light ? "#cc2847" : downColor,
+      });
       candles.priceScale().applyOptions({
         mode: log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
         scaleMargins: { top: 0.09, bottom: volume ? 0.24 : 0.09 },

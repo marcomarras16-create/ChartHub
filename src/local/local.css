@@ -50,3 +50,278 @@
   color: var(--mint);
   font-weight: 700;
 }
+.preferences {
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  max-width: 1260px;
+}
+.settings-stack {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.preferences .panel {
+  min-width: 0;
+  padding: 0 clamp(12px, 1.6vw, 22px) 16px;
+}
+.preferences h2 {
+  margin-bottom: 8px;
+  gap: 10px;
+}
+.preferences h2 svg {
+  color: var(--mint);
+}
+.preferences .row {
+  min-height: 48px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.preferences .row .segments {
+  border: var(--line);
+  border-radius: 11px;
+  padding: 2px;
+  gap: 2px;
+  background: var(--bg);
+}
+.preferences .row button {
+  font-size: 14px;
+  padding: 0 12px;
+}
+.preferences .row .segments button {
+  flex: 1;
+}
+.preferences .row select {
+  font-size: 16px;
+}
+.preferences .favorites {
+  gap: 4px;
+}
+.preferences .favorites button {
+  flex: 1;
+  min-width: 44px;
+  padding: 0 3px;
+  font-size: 14px;
+}
+.preferences p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.style-fields .field {
+  gap: 6px;
+  min-height: 54px;
+}
+.style-fields .segments {
+  gap: 5px;
+}
+.style-fields .dialog-actions {
+  position: static;
+  background: none;
+  padding-bottom: 0;
+}
+.style-fields .swatches {
+  gap: 3px;
+}
+.style-fields .swatches button {
+  min-width: 44px;
+}
+.style-fields .swatches i {
+  height: 28px;
+  width: 28px;
+}
+.style-fields .swatches input[type="color"] {
+  height: 44px;
+  width: 44px;
+}
+.style-fields .dialog-actions button {
+  min-height: 46px;
+}
+.sample-line {
+  display: flex;
+  align-items: center;
+  position: relative;
+  border: var(--line);
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 10px 0;
+  height: clamp(100px, 10vw, 140px);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to bottom, var(--edge) 1px, transparent 1px),
+    linear-gradient(to right, var(--edge) 1px, transparent 1px);
+  background-size: 12.5% 25%;
+}
+.sample-line i {
+  width: 100%;
+  height: 0;
+}
+.sample-line b,
+.sample-line span {
+  position: absolute;
+  background: var(--surface);
+  font-size: 13px;
+  border: var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  right: 5px;
+}
+.sample-line span {
+  left: 8px;
+  right: auto;
+}
+@media (max-width: 970px) {
+  .preferences .row button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .preferences .field {
+    font-size: 13px;
+  }
+  .style-fields .swatches {
+    gap: 1px;
+  }
+  .style-fields .swatches button {
+    min-width: 39px;
+  }
+  .style-fields .swatches i {
+    height: 23px;
+    width: 23px;
+  }
+  .style-fields .segments button {
+    padding: 4px;
+  }
+  .preferences .row {
+    gap: 3px;
+  }
+}
+@media (max-width: 740px) {
+  .preferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preferences .panel {
+    padding-inline: 13px;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f7fa;
+  --surface: #fff;
+  --muted: #465d71;
+  --edge: #c9d6e0;
+  --mint: #006e5c;
+  --orange: #995000;
+  --red: #b61938;
+  color: #11283c;
+}
+[data-theme="light"]
+  :is(
+    .switch,
+    .values,
+    .sim-inputs input,
+    .drawing-dialog,
+    .dialog-header,
+    .dialog-actions,
+    .drawing-dialog input:not([type="color"]),
+    .drawing-dialog textarea,
+    .ledger-fields input,
+    .ledger-fields textarea,
+    .ledger-fields select
+  ) {
+  background: var(--bg);
+  border-color: #9bb0c2;
+}
+[data-theme="light"]
+  :is(
+    .values div,
+    .sim-inputs label,
+    .sim-output > span,
+    .proxy-value,
+    .ohlc span:first-child,
+    .comparison span,
+    .sim-inputs input,
+    .drawing-dialog input,
+    .drawing-dialog textarea,
+    .position:has(.proxy-value) .pmc,
+    .metrics div:last-child strong:not(.loss, .gain)
+  ) {
+  color: inherit;
+}
+[data-theme="light"] strong:not(.gain, .loss, .pmc, .ledger-total strong) {
+  color: inherit;
+}
+[data-theme="light"] .sim-inputs input::placeholder {
+  color: #587186;
+}
+[data-theme="light"]
+  :is(
+    .negative,
+    .loss,
+    .metrics div:last-child strong.loss,
+    .trash,
+    [role="alert"],
+    .dialog-actions .delete,
+    .drawing-error
+  ) {
+  color: var(--red);
+}
+[data-theme="light"] :is(.sim-warning, .status:not(.live), .market-info b) {
+  color: var(--orange);
+}
+[data-theme="light"] .overlay-option input:checked::before {
+  background: white;
+}
+[data-theme="light"] .gauge {
+  background: var(--edge);
+}
+[data-theme="light"] .result {
+  color: #145a9a;
+}
+[data-theme="light"] .swatches button[aria-pressed="true"] i {
+  outline-color: #152c3e;
+}
+[data-theme="light"] .chart-actions .tools button + button {
+  border-color: var(--edge);
+}
+[data-theme="light"] :focus-visible {
+  outline-color: #004bb0;
+}
+[data-theme="light"] .brand img {
+  border-radius: 8px;
+}
+[data-theme="light"] .pair svg {
+  color: white;
+}
+
+.style-fields .field .segments {
+  flex: 1;
+  max-width: 70%;
+}
+.style-fields .field .segments button {
+  min-width: 44px;
+}
+.style-fields .dialog-actions .save {
+  font-weight: 700;
+}
+.style-fields .segments button {
+  font-weight: 600;
+}
+[data-theme="light"] .style-fields input[type="color"] {
+  background: var(--bg);
+}
+[data-theme="light"] .swatches i {
+  border: 1px solid #879aa8;
+}
+[data-theme="light"] .style-fields .dialog-actions {
+  background: transparent;
+}
+.preferences .row .segments {
+  margin: 3px 0;
+}
+.preferences .favorites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(45px, 1fr));
+}
+@media (max-width: 1090px) {
+  .preferences .favorites {
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+  }
+}

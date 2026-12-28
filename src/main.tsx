@@ -5,21 +5,15 @@ import {
   lazy,
   Suspense,
   useRef,
-  type ReactNode,
+  useLayoutEffect,
+  useSyncExternalStore,
 } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  ChartNoAxesCombined,
-  Wallet,
-  Settings,
-  SlidersHorizontal,
-  Bitcoin,
-  type LucideIcon,
-} from "lucide-react";
+import { ChartNoAxesCombined, Wallet, Settings, Bitcoin } from "lucide-react";
 import { route, pages } from "./routes";
 import { MarketChart } from "./chart/MarketChart";
-import { readOptions, type ChartProps, type Options } from "./chart/options";
-import { periods } from "./market/kraken";
+import { readOptions, type Options } from "./chart/options";
+
 import { useBook } from "./drawing/useBook";
 import {
   readSettings,
@@ -37,102 +31,32 @@ import { LedgerEditor } from "./ledger/Editor";
 import { useLedger } from "./ledger/useLedger";
 import { watchMarket, type Market } from "./market/feed";
 
-const BackupPanel = lazy(() => import("./local/BackupPanel"));
+const Preferences = lazy(() => import("./local/Preferences"));
+const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+function subscribe(callback: () => void) {
+  systemTheme.addEventListener("change", callback);
+  return () => systemTheme.removeEventListener("change", callback);
+}
 const navigation = {
   grafico: [ChartNoAxesCombined, "Grafico"],
   portafoglio: [Wallet, "Portafoglio"],
   impostazioni: [Settings, "Impostazioni"],
 } as const;
-function Panel({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="panel">
-      <h2>
-        <Icon />
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-const overlays = [
-  ["showPmc", "PMC attuale"],
-  ["showSimulation", "PMC simulato"],
-  ["showMarkers", "Marcatori BUY e SELL"],
-] as const;
-function Preferences({ options, change }: ChartProps) {
-  return (
-    <div className="columns">
-      <Panel icon={SlidersHorizontal} title="Grafico">
-        <div className="row">
-          Intervallo<b>{options.period}</b>
-        </div>
-        <label className="row">
-          Fuso orario
-          <select
-            value={options.zone}
-            onChange={(e) =>
-              change({ zone: e.target.value === "UTC" ? "UTC" : "Europe/Rome" })
-            }
-          >
-            <option value="Europe/Rome">Europa/Roma</option>
-            <option>UTC</option>
-          </select>
-        </label>
-        {overlays.map(([key, label]) => (
-          <label key={key} className="row overlay-option">
-            {label}
-            <input
-              type="checkbox"
-              role="switch"
-              checked={options[key]}
-              onChange={(event) => change({ [key]: event.target.checked })}
-            />
-          </label>
-        ))}
-        <p>Intervalli rapidi su mobile · da 1 a 5</p>
-        <div className="favorites">
-          {periods.map((item) => {
-            const chosen = options.quick.includes(item);
-            return (
-              <button
-                key={item}
-                aria-pressed={chosen}
-                disabled={
-                  chosen
-                    ? options.quick.length === 1
-                    : options.quick.length === 5
-                }
-                onClick={() =>
-                  change({
-                    quick: chosen
-                      ? options.quick.filter((p) => p !== item)
-                      : [...options.quick, item],
-                  })
-                }
-              >
-                {item}
-              </button>
-            );
-          })}
-        </div>
-      </Panel>
-      <Suspense fallback={<p>Caricamento backup…</p>}>
-        <BackupPanel />
-      </Suspense>
-    </div>
-  );
-}
 function App({ saved }: { saved?: SavedSettings }) {
   const library = useBook();
   const [options, setOptions] = useState(() => saved?.options ?? readOptions());
+  const systemLight = useSyncExternalStore(
+    subscribe,
+    () => systemTheme.matches,
+  );
+  const light =
+    options.theme === "system" ? systemLight : options.theme === "light";
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", light ? "#f3f7fa" : "#060f18");
+  }, [light]);
   const current = useRef(options);
   const revision = useRef(saved?.revision ?? 0);
   const [failed, setFailed] = useState(!saved);
@@ -212,6 +136,7 @@ function App({ saved }: { saved?: SavedSettings }) {
         {page === "grafico" ? (
           <MarketChart
             key={options.period}
+            light={light}
             account={account}
             simulation={simulation}
             retry={() => retry((n) => n + 1)}
@@ -229,7 +154,9 @@ function App({ saved }: { saved?: SavedSettings }) {
             }}
           />
         ) : (
-          <Preferences options={options} change={change} />
+          <Suspense fallback={<p>Caricamento…</p>}>
+            <Preferences options={options} change={change} library={library} />
+          </Suspense>
         )}
       </main>
       <LedgerEditor account={account} />

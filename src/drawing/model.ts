@@ -36,6 +36,15 @@ export type Book = {
 };
 
 export const palette = ["#00e5a0", "#ff4058", "#439fff", "#ffab24", "#f1f6ff"];
+export function defaultStyle(type: Tool): Style {
+  return {
+    color: type === "measure" ? "#439fff" : "#00e5a0",
+    width: 2,
+    dash: "solid",
+    showPrice: true,
+    labelVisible: false,
+  };
+}
 export function createDrawing(
   type: Tool,
   anchors: Anchor[],
@@ -47,13 +56,7 @@ export function createDrawing(
     symbol: "BTC/USD",
     type,
     anchors,
-    style: defaults[type] ?? {
-      color: type === "measure" ? "#439fff" : "#00e5a0",
-      width: 2,
-      dash: "solid",
-      showPrice: true,
-      labelVisible: false,
-    },
+    style: defaults[type] ?? defaultStyle(type),
     text: "",
     locked: false,
     hidden: false,
