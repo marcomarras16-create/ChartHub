@@ -35,7 +35,10 @@ export function useFullscreen(onChart: boolean) {
     if (active) return exit();
     setActive(true);
     // Rimane la vista interna anche se il browser rifiuta la richiesta nativa.
-    if (document.fullscreenEnabled)
+    if (
+      document.fullscreenEnabled &&
+      document.documentElement.requestFullscreen
+    )
       void document.documentElement.requestFullscreen().catch(() => {});
   }
   return { active, toggle };

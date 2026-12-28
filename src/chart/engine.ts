@@ -122,11 +122,26 @@ export function mountChart(
       axisPressedMouseMove: { time: true, price: true },
     },
   });
-  const clearCursor = () => {
+  function cancelTouch(event: TouchEvent) {
+    // Lightweight Charts 5.4 interroga touchend per liberare il puntatore.
+    // Una sospensione con touchcancel altrimenti assorbe il gesto successivo.
+    if (
+      event.target instanceof HTMLCanvasElement &&
+      event.changedTouches.length
+    ) {
+      const end = new Event("touchend", { bubbles: true });
+      event.target.dispatchEvent(
+        Object.assign(end, {
+          touches: event.touches,
+          changedTouches: event.changedTouches,
+          targetTouches: event.targetTouches,
+        }),
+      );
+    }
     chart.clearCrosshairPosition();
     inspect();
-  };
-  element.addEventListener("touchcancel", clearCursor);
+  }
+  element.addEventListener("touchcancel", cancelTouch);
   const candles = chart.addSeries(CandlestickSeries, {
     upColor,
     downColor,
@@ -276,7 +291,7 @@ export function mountChart(
       invalidate?.();
     },
     remove() {
-      element.removeEventListener("touchcancel", clearCursor);
+      element.removeEventListener("touchcancel", cancelTouch);
       listeners.clear();
       cancelAnimationFrame(frame);
       chart.remove();

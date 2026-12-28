@@ -68,7 +68,16 @@ for (const [width, height] of [
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await fixture(page);
-      if (touch)
+      if (width === 1024)
+        await page.addInitScript(() => {
+          Element.prototype.requestFullscreen = async () => {
+            throw new DOMException(
+              "Fullscreen non consentito",
+              "NotAllowedError",
+            );
+          };
+        });
+      else if (touch)
         await page.addInitScript(() =>
           Object.defineProperty(document, "fullscreenEnabled", {
             value: false,
@@ -208,6 +217,19 @@ for (const [width, height] of [
         touchPoints: [],
       });
       await expect(legend).toHaveText(original);
+      // Se il sistema interrompe il gesto il mirino deve funzionare già
+      // alla prima pressione successiva, anche senza muovere il dito.
+      if (width === 390) {
+        for (const type of ["touchCancel", "touchEnd"] as const) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [point(0.32, 0.33)],
+          });
+          await expect(legend).toHaveText(first);
+          await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
+          await expect(legend).toHaveText(original);
+        }
+      }
       await expect(layer(page).locator("[data-id]")).toHaveCount(0);
       await expect(button(page, "Annulla modifica")).toBeDisabled();
     },

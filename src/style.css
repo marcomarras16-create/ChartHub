@@ -732,3 +732,6 @@ body:has(.chart.immersive) header,
     font-size: 10px;
   }
 }
+.immersive .draw-tools button[aria-label="Seleziona disegno"] {
+  min-width: 5.2em;
+}
