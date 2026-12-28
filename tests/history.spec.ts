@@ -7,8 +7,22 @@ const csv = (from: number, through: number, skip?: number) => {
   for (let t = from; t <= through; t += day) {
     if (t === skip) continue;
     const i = (t - from) / day;
+    const price = (n: number) =>
+      Math.round(
+        51000 + 3 * n + 3200 * Math.sin(n / 98) + 1150 * Math.sin(n / 19),
+      );
+    const a = price(i),
+      c = price(i + 1);
     lines.push(
-      [t / 1000, 59000 + i, 65000, 55000, 60000 + i, 0.2, 3].join(","),
+      [
+        t / 1000,
+        a,
+        Math.max(a, c) + 500,
+        Math.min(a, c) - 380,
+        c,
+        15 + (i % 29),
+        3,
+      ].join(","),
     );
   }
   return lines.join("\r\n");
@@ -160,4 +174,33 @@ test("CSV e stream sovrapposti, pan stabile, volume e cambio timeframe", async (
   await expect(info).toContainText("123 candele");
   await button(page, "Reset").click();
   await capture(page, "1440-Mesi");
+});
+
+test("una transazione interrotta non lascia anni scritti a metà", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date(today));
+  await page.goto("./#impostazioni");
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  const from = Date.UTC(2019, 0, 1);
+  await upload(page, csv(from, from));
+  await button(page, "Unisci storico").click();
+  await expect(page.getByText(/^1 giorno ·/)).toBeVisible();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const req = put.apply(this, args);
+      if (this.name === "daily" && args[1] === "2021") this.transaction.abort();
+      return req;
+    };
+  });
+  await upload(page, csv(from, Date.UTC(2022, 0, 1)));
+  await button(page, "Unisci storico").click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Operazione non riuscita",
+  );
+  await page.reload();
+  await expect(page.getByText(/^1 giorno ·/)).toBeVisible();
+  expect(errors).toEqual([]);
 });

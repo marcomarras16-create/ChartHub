@@ -57,10 +57,19 @@ export async function saveDays(bars: Candle[]) {
         return { year, rows };
       }),
     );
-    await Promise.all([
-      tx.done,
-      ...writes.map(({ year, rows }) => tx.store.put(rows, year)),
-    ]);
+    // Anche un errore sincrono di put deve annullare gli anni già accodati.
+    try {
+      for (const { year, rows } of writes) await tx.store.put(rows, year);
+      await tx.done;
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        /* Transazione già terminata. */
+      }
+      await tx.done.catch(() => {});
+      throw error;
+    }
   } finally {
     db.close();
   }

@@ -6,7 +6,7 @@ import type { Candle } from "../market/kraken";
 
 function coverage(bars: Candle[]) {
   if (!bars.length) return "Nessun CSV importato.";
-  return `${bars.length} giorni · ${isoDay(bars[0]!.time)} – ${isoDay(bars.at(-1)!.time)} UTC · Giorni mancanti: ${missing(bars, day)}`;
+  return `${bars.length} ${bars.length === 1 ? "giorno" : "giorni"} · ${isoDay(bars[0]!.time)} – ${isoDay(bars.at(-1)!.time)} UTC · Giorni mancanti: ${missing(bars, day)}`;
 }
 
 export function ArchivePanel() {
