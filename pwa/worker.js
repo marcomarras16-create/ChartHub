@@ -1,9 +1,13 @@
 // Vite inserisce la lista chiusa delle risorse e la revisione della build.
 const prefix = "charthub-shell:" + self.registration.scope + ":";
 const version = prefix + "__VERSION__";
-const index = new URL("index.html", self.registration.scope).href;
+// Pages reindirizza index.html alla directory. Memorizza la risposta
+// canonica per poterla servire anche alle navigazioni offline.
+const index = self.registration.scope;
 const urls = new Set(
-  __ASSETS__.map((path) => new URL(path, self.registration.scope).href),
+  __ASSETS__.map(
+    (path) => new URL(path === "index.html" ? "./" : path, index).href,
+  ),
 );
 
 self.addEventListener("install", (event) => {
@@ -37,7 +41,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   const page =
     request.mode === "navigate" ? url.origin + url.pathname : request.url;
-  const key = page === self.registration.scope ? index : page;
+  const key = page === new URL("index.html", index).href ? index : page;
   if (!urls.has(key)) return;
   event.respondWith(
     (async () => {

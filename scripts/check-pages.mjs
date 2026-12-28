@@ -1,4 +1,4 @@
-// Confronta anche i file nascosti. L'azione Pages segue i link durante l'archiviazione.
+// Confronta anche i file nascosti. Non seguire link fuori da dist.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import { strict as assert } from "node:assert";
