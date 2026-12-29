@@ -270,3 +270,41 @@ test("due cambi rapidi in una scheda obsoleta non sovrascrivono le preferenze im
   await expect(page.getByRole("alert")).toContainText("Preferenze non salvate");
   expect(await records(page)).toEqual(before);
 });
+
+test("aggiornamento dalla PR 9 con dati v2 e copia preventiva già presenti", async ({
+  page,
+}) => {
+  await page.addInitScript((data) => {
+    const req = indexedDB.open("charthub-ledger", 2);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      db.createObjectStore("portfolio").put(
+        {
+          revision: 17,
+          instruments: data.instruments,
+          trades: data.ledger,
+          quotes: data.quoteSnapshots,
+        },
+        "local",
+      );
+      db.createObjectStore("preferences").put(
+        { revision: 5, options: data.preferences.chart },
+        "local",
+      );
+      db.createObjectStore("annotations").put(
+        {
+          revision: 7,
+          book: { items: data.annotations, hidden: false, defaults: {} },
+        },
+        "BTC/USD",
+      );
+      db.createObjectStore("recovery").put(data, "last");
+    };
+    req.onsuccess = () => req.result.close();
+  }, sample);
+  await page.goto("./#impostazioni");
+  await expect(btn(page, "Recupera copia preventiva")).toBeVisible();
+  const file = await download(page);
+  expect(file).toEqual({ ...sample, exportedAt: file.exportedAt });
+  await expect(page.locator(".sync-panel")).toContainText("Solo locale");
+});

@@ -1,3 +1,4 @@
+import { refreshed } from "../local/events";
 import { useEffect, useRef, useState } from "react";
 import { transition, type History, type Action } from "./model";
 import { readBook, writeBook, RevisionConflict } from "./repository";
@@ -9,18 +10,25 @@ export function useBook() {
   const busy = useRef(false);
   useEffect(() => {
     let active = true;
-    void readBook()
-      .then(({ book, revision: rev }) => {
-        if (!active) return;
-        revision.current = rev;
-        setHistory({ past: [], current: book, future: [] });
-      })
-      .catch(() =>
-        setError(
-          "Archivio disegni non leggibile. Controlla IndexedDB e ricarica.",
-        ),
-      );
+    function reload() {
+      void readBook()
+        .then(({ book, revision: rev }) => {
+          if (!active) return;
+          if (rev < revision.current || (rev > 0 && rev === revision.current))
+            return;
+          revision.current = rev;
+          setHistory({ past: [], current: book, future: [] });
+        })
+        .catch(() =>
+          setError(
+            "Archivio disegni non leggibile. Controlla IndexedDB e ricarica.",
+          ),
+        );
+    }
+    reload();
+    window.addEventListener(refreshed, reload);
     return () => {
+      window.removeEventListener(refreshed, reload);
       active = false;
     };
   }, []);

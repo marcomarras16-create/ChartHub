@@ -95,7 +95,6 @@ test("manifest, avvio senza rete, candele salvate, disegni e backup offline", as
 
 test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l’attivazione", async ({
   page,
-  context,
 }) => {
   // Origine effimera locale con due revisioni della stessa build, senza modificare dist.
   let version = 1;
@@ -154,10 +153,11 @@ test("aggiornamento in attesa, nessuna ricarica forzata e dati conservati dopo l
     await button(page, "Controlla aggiornamenti").click();
     await expect(page.getByText("Aggiornamento pronto")).toBeVisible();
     await expect(page).toHaveTitle("ChartHub 1");
-    await page.close();
-    const updated = await context.newPage();
-    await fixture(updated);
-    await updated.goto(root + "#portafoglio");
+    page.once("dialog", (dialog) => dialog.accept());
+    await button(page, "Aggiorna e riapri").click();
+    await expect(page).toHaveTitle("ChartHub 2");
+    const updated = page;
+    await go(page, "Portafoglio");
     await expect(updated).toHaveTitle("ChartHub 2");
     await expect(updated.locator("html")).toHaveAttribute(
       "data-theme",

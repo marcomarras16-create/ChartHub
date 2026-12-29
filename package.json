@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:pages": "npm run verify && node scripts/check-pages.mjs",
+    "build:pages": "npm run verify && node scripts/check-pages.mjs --configure && node scripts/check-pages.mjs --configured",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests *.ts",
@@ -17,6 +17,7 @@
     "smoke": "playwright test"
   },
   "dependencies": {
+    "@supabase/auth-js": "^2.121.0",
     "decimal.js": "^10.6.0",
     "idb": "^8.0.4",
     "lightweight-charts": "^5.4.0",
@@ -26,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",

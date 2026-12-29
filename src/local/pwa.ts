@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { flushSettings } from "./database";
 import { useSyncExternalStore } from "react";
 
 type Install = Event & { prompt: () => Promise<unknown> };
@@ -86,4 +87,33 @@ export async function install() {
   } catch {
     publish({ message: "Usa il menu di installazione del browser." });
   }
+}
+
+export async function activateUpdate() {
+  const worker = current?.waiting;
+  if (
+    !worker ||
+    !confirm(
+      "Hai salvato tutte le modifiche? ChartHub verrà riaperto. Le simulazioni temporanee andranno perse.",
+    )
+  )
+    return;
+  await flushSettings();
+  function stop() {
+    navigator.serviceWorker.removeEventListener("controllerchange", reload);
+    navigator.serviceWorker.removeEventListener("message", message);
+  }
+  function reload() {
+    stop();
+    location.reload();
+  }
+  function message(event: MessageEvent) {
+    if (event.data === "other-tabs") {
+      stop();
+      publish({ message: "Chiudi le altre schede di ChartHub e riprova." });
+    }
+  }
+  navigator.serviceWorker.addEventListener("message", message);
+  navigator.serviceWorker.addEventListener("controllerchange", reload);
+  worker.postMessage("apply-update");
 }

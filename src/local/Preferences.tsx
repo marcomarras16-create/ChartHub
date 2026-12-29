@@ -1,3 +1,4 @@
+import { AccountPanel } from "../sync/AccountPanel";
 import { ArchivePanel } from "./ArchivePanel";
 import { Offline } from "./Offline";
 import { useState, type ReactNode } from "react";
@@ -227,6 +228,7 @@ export default function Preferences({
             })}
           </div>
         </Panel>
+        <AccountPanel />
         <Offline />
       </div>
     </div>

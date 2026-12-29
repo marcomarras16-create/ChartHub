@@ -336,3 +336,120 @@
   border: var(--line);
   font-size: 13px;
 }
+.sync-panel {
+  overflow-wrap: anywhere;
+}
+.sync-panel label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.sync-panel input,
+.sync-panel select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  font-size: 16px;
+  background: var(--bg);
+  color: inherit;
+  border: var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+}
+.sync-panel .sync-primary {
+  background: var(--mint);
+  color: #061619;
+  flex: 2;
+}
+.sync-panel .backup-actions {
+  margin: 14px 0;
+}
+.sync-state {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  border-block: var(--line);
+  padding: 14px 0;
+}
+.sync-state strong {
+  color: var(--mint);
+}
+.sync-panel table {
+  width: 100%;
+  text-align: right;
+  font-size: 14px;
+}
+.sync-panel th:first-child {
+  text-align: left;
+}
+.sync-panel details {
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+.sync-panel details button {
+  width: 100%;
+  margin-top: 5px;
+}
+.sync-panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sync-review {
+  border-block: var(--line);
+  padding: 8px 0;
+}
+.update-ready {
+  padding: 10px 0;
+  color: var(--mint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.update-ready button {
+  background: var(--mint);
+  color: #061619;
+  font-weight: bold;
+  padding: 10px;
+  border-radius: 8px;
+}
+.sync-panel .duplicate {
+  display: flex;
+  align-items: center;
+}
+.sync-panel .duplicate input {
+  width: 24px;
+  min-height: 24px;
+  flex-shrink: 0;
+}
+main.reset-page {
+  width: min(100%, 440px);
+  margin: clamp(20px, 8vh, 80px) auto;
+  display: block;
+}
+.reset-page .brand {
+  margin: 0 0 20px;
+}
+.reset-page h1 {
+  font-size: 21px;
+  margin: 20px 0;
+}
+.reset-page h1 svg {
+  color: var(--mint);
+}
+.reset-page button {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 44px;
+}
+.reset-page p {
+  line-height: 1.55;
+}

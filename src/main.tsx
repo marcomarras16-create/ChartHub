@@ -1,4 +1,8 @@
-import { startPwa } from "./local/pwa";
+import { recoveryRoute } from "./sync/recovery";
+import { Recovery } from "./sync/RecoveryPage";
+import { startSync } from "./sync/engine";
+import { refreshed } from "./local/events";
+import { startPwa, usePwa, activateUpdate } from "./local/pwa";
 import {
   StrictMode,
   useState,
@@ -46,6 +50,7 @@ const navigation = {
 } as const;
 function App({ saved }: { saved?: SavedSettings }) {
   const library = useBook();
+  const pwa = usePwa();
   const [options, setOptions] = useState(() => saved?.options ?? readOptions());
   const systemLight = useSyncExternalStore(
     subscribe,
@@ -62,6 +67,21 @@ function App({ saved }: { saved?: SavedSettings }) {
   const current = useRef(options);
   const revision = useRef(saved?.revision ?? 0);
   const [failed, setFailed] = useState(!saved);
+  useEffect(() => {
+    function reload() {
+      void readSettings()
+        .then((saved) => {
+          if (saved.revision > revision.current) {
+            revision.current = saved.revision;
+            current.current = saved.options;
+            setOptions(saved.options);
+          }
+        })
+        .catch(() => setFailed(true));
+    }
+    window.addEventListener(refreshed, reload);
+    return () => window.removeEventListener(refreshed, reload);
+  }, []);
   function change(patch: Partial<Options>) {
     const next = { ...current.current, ...patch };
     current.current = next;
@@ -124,6 +144,13 @@ function App({ saved }: { saved?: SavedSettings }) {
           })}
         </nav>
       </header>
+      {pwa.status === "waiting" && (
+        <div className="update-ready">
+          Nuova versione disponibile. Salva le modifiche.{" "}
+          <button onClick={activateUpdate}>Aggiorna e riapri</button>
+          {pwa.message}
+        </div>
+      )}
       <main key={page}>
         {failed && (
           <p role="alert">
@@ -169,12 +196,16 @@ function App({ saved }: { saved?: SavedSettings }) {
 }
 startPwa();
 const root = createRoot(document.getElementById("root")!);
-void readSettings()
-  .catch(() => undefined)
-  .then((saved) =>
-    root.render(
-      <StrictMode>
-        <App saved={saved} />
-      </StrictMode>,
-    ),
-  );
+if (recoveryRoute) root.render(<Recovery route={recoveryRoute} />);
+else {
+  startSync();
+  void readSettings()
+    .catch(() => undefined)
+    .then((saved) =>
+      root.render(
+        <StrictMode>
+          <App saved={saved} />
+        </StrictMode>,
+      ),
+    );
+}

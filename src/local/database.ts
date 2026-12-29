@@ -1,3 +1,5 @@
+import type { Link } from "../sync/merge";
+import { notify, localChange } from "./events";
 import { openDB, type DBSchema } from "idb";
 import { readOptions, type Options } from "../chart/options";
 import { validDrawing, type Book } from "../drawing/model";
@@ -7,6 +9,8 @@ import type { Backup } from "./backup";
 export type Document = { revision: number; book: Book };
 export type Settings = { revision: number; options: Options };
 interface LocalDB extends DBSchema {
+  sync: { key: string; value: Link };
+  outbox: { key: string; value: number };
   portfolio: { key: string; value: Ledger };
   annotations: { key: string; value: Document };
   preferences: { key: string; value: Settings };
@@ -34,9 +38,12 @@ async function legacyDrawings() {
 }
 
 async function connect() {
-  const db = await openDB<LocalDB>("charthub-ledger", 2, {
+  const db = await openDB<LocalDB>("charthub-ledger", 3, {
     upgrade(db, version) {
       if (!version) db.createObjectStore("portfolio");
+      db.createObjectStore("sync");
+      db.createObjectStore("outbox");
+      if (version >= 2) return;
       db.createObjectStore("annotations");
       db.createObjectStore("preferences");
       db.createObjectStore("recovery");
@@ -94,15 +101,18 @@ export async function flushSettings() {
 }
 async function persistSettings(settings: Settings) {
   const db = await database();
-  const tx = db.transaction("preferences", "readwrite");
-  const saved = await tx.store.get("local");
+  const tx = db.transaction(["preferences", "outbox"], "readwrite");
+  const saved = await tx.objectStore("preferences").get("local");
   if (saved?.revision !== settings.revision)
     throw new Error("Preferenze modificate in un’altra scheda.");
-  const write = tx.store.put(
-    { ...settings, revision: settings.revision + 1 },
-    "local",
-  );
+  const write = tx
+    .objectStore("preferences")
+    .put({ ...settings, revision: settings.revision + 1 }, "local");
   // Avvia il commit appena l'ultima richiesta è in coda, prima di un possibile reload.
+  const queued = tx
+    .objectStore("outbox")
+    .put(settings.revision + 1, "preferences");
   tx.commit?.();
-  await Promise.all([write, tx.done]);
+  await Promise.all([write, queued, tx.done]);
+  notify(localChange);
 }
