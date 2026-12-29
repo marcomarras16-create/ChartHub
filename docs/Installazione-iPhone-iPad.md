@@ -43,6 +43,10 @@ Prove da completare su iPhone e iPad fisici, in Safari e nell’app avviata dall
 4. Per trend, rettangolo, Fibonacci e misura premi, trascina e rilascia. Verifica anteprima, stile scelto in Impostazioni, salvataggio singolo e annullamento col secondo dito. Posiziona un livello con un tocco. Solo la nota deve chiedere subito il testo. Prova **Seleziona**, chiusura dell’editor, spostamento delle maniglie e annulla/ripristina.
 5. Senza strumenti attivi tieni premuto sulle candele. Controlla entrambe le linee del mirino, prezzo e data/ora durante il movimento, scomparsa al rilascio, assenza di menu di sistema e disegni aggiunti. Verifica di nuovo pan e pinch. Ripeti con interruzione del gesto durante sospensione e rotazione.
 
+## Recuperare la password su iPhone e iPad
+
+Se i link di Mail si aprono in Safari, avvia **Recupera password** da Safari e apri il link ricevuto nello stesso profilo. Safari e l’app Home possono usare archivi separati. Se manca la richiesta locale, richiedi un nuovo link dalla pagina aperta in Safari. Dopo la conferma torna nell’app Home e accedi con la nuova password. [Procedura e limiti del recupero PKCE](Supabase.md#recupero-con-link-standard).
+
 ## Aggiornamenti e problemi
 
 - In **Impostazioni → App e uso offline** usa **Controlla aggiornamenti** con la rete attiva. Se l’aggiornamento è pronto, termina le modifiche, esporta un backup, chiudi le altre schede e scegli **Aggiorna e riapri**. In alternativa chiudi tutte le finestre e riapri dalla Home.

@@ -50,10 +50,7 @@ function backend() {
         aud: "authenticated",
         role: "authenticated",
       };
-      if (
-        url.pathname === "/auth/v1/token" ||
-        url.pathname === "/auth/v1/verify"
-      )
+      if (url.pathname === "/auth/v1/token")
         return route.fulfill({
           json: {
             user,
@@ -256,24 +253,9 @@ test("conflitto sulla stessa operazione, scelta esplicita e copie preventive", a
   await b.close();
 });
 
-test("recupero con codice senza sessione persistente, origine di anteprima bloccata", async ({
-  browser,
-}) => {
-  const { device, rows } = backend();
+test("origine di anteprima bloccata", async ({ browser }) => {
+  const { device } = backend();
   const p = await device(browser);
-  await button(p, "Recupera password").click();
-  await p.getByLabel("Email", { exact: true }).fill(email(uid));
-  await button(p, "Invia codice").click();
-  await p.getByLabel("Codice ricevuto").fill("123456");
-  await p.getByLabel("Nuova password").fill(crypto.randomUUID());
-  await button(p, "Cambia password").click();
-  await expect(p.locator(".sync-panel")).toContainText("Password aggiornata");
-  expect(
-    await p.evaluate(() =>
-      Object.keys(localStorage).filter((k) => k.startsWith("chart-session")),
-    ),
-  ).toEqual([]);
-  expect(rows.size).toBe(0);
   await p.route("http://127.0.0.1:4173/", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -382,13 +364,11 @@ test("ETP, riferimenti e quotazione manuale dopo backup e ripristino sincronizza
     "quoteSnapshots",
     "schemaVersion",
   ]);
-  await b
-    .getByLabel("File JSON")
-    .setInputFiles({
-      name: "prova.json",
-      mimeType: "application/json",
-      buffer: file,
-    });
+  await b.getByLabel("File JSON").setInputFiles({
+    name: "prova.json",
+    mimeType: "application/json",
+    buffer: file,
+  });
   await Promise.all([
     b.waitForEvent("load"),
     button(b, "Conferma unione").click(),

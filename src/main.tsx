@@ -1,3 +1,5 @@
+import { recoveryRoute } from "./sync/recovery";
+import { Recovery } from "./sync/RecoveryPage";
 import { startSync } from "./sync/engine";
 import { refreshed } from "./local/events";
 import { startPwa, usePwa, activateUpdate } from "./local/pwa";
@@ -193,14 +195,17 @@ function App({ saved }: { saved?: SavedSettings }) {
   );
 }
 startPwa();
-startSync();
 const root = createRoot(document.getElementById("root")!);
-void readSettings()
-  .catch(() => undefined)
-  .then((saved) =>
-    root.render(
-      <StrictMode>
-        <App saved={saved} />
-      </StrictMode>,
-    ),
-  );
+if (recoveryRoute) root.render(<Recovery route={recoveryRoute} />);
+else {
+  startSync();
+  void readSettings()
+    .catch(() => undefined)
+    .then((saved) =>
+      root.render(
+        <StrictMode>
+          <App saved={saved} />
+        </StrictMode>,
+      ),
+    );
+}

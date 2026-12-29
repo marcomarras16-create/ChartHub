@@ -22,50 +22,28 @@ export function configuration() {
     return { url, key };
 }
 
+export const privateFetch: typeof fetch = (input, init) =>
+  fetch(input, {
+    ...init,
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal: init?.signal ?? AbortSignal.timeout(15000),
+  });
+
 export function client(config: { url: string; key: string }) {
   const { url, key } = config;
   const storageKey = "chart-session-" + new URL(url).hostname;
-  const privateFetch: typeof fetch = (input, init) =>
-    fetch(input, {
-      ...init,
-      credentials: "omit",
-      cache: "no-store",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-      signal: init?.signal ?? AbortSignal.timeout(15000),
-    });
-  function authClient(persistSession: boolean) {
-    return new AuthClient({
-      url: url + "/auth/v1",
-      headers: { apikey: key },
-      storageKey: storageKey + (persistSession ? "" : "-recovery"),
-      persistSession,
-      autoRefreshToken: persistSession,
-      detectSessionInUrl: false,
-      fetch: privateFetch,
-    });
-  }
-  const auth = authClient(true);
-  async function recovery(email: string, token?: string, password?: string) {
-    const ephemeral = authClient(false);
-    if (!token) {
-      const { error } = await ephemeral.resetPasswordForEmail(email);
-      if (error) throw error;
-      return;
-    }
-    const result = await ephemeral.verifyOtp({
-      email,
-      token,
-      type: "recovery",
-    });
-    if (result.error || !result.data.session) throw new Error();
-    try {
-      const { error } = await ephemeral.updateUser({ password });
-      if (error) throw error;
-    } finally {
-      await ephemeral.signOut();
-    }
-  }
+  const auth = new AuthClient({
+    url: url + "/auth/v1",
+    headers: { apikey: key },
+    storageKey,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    fetch: privateFetch,
+  });
   async function request(uid: string, query: string, init?: RequestInit) {
     const {
       data: { session },
@@ -115,5 +93,5 @@ export function client(config: { url: string; key: string }) {
     if (row?.revision !== revision) throw new Error();
     return { revision, payload };
   }
-  return { auth, pull, push, recovery };
+  return { auth, pull, push };
 }

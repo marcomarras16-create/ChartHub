@@ -1,3 +1,4 @@
+import { recoveryRoute } from "./recovery";
 import { useSyncExternalStore } from "react";
 import { type Session } from "@supabase/auth-js";
 import { snapshot, restore, type Snapshot } from "../local/restore";
@@ -38,7 +39,7 @@ type State = {
   blocked?: boolean;
   linked?: boolean;
 };
-const config = configuration();
+const config = recoveryRoute ? undefined : configuration();
 export const cloud = config && client(config);
 let state: State = { status: "Solo locale", pending: 0 };
 const listeners = new Set<() => void>();

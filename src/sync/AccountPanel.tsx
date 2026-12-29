@@ -12,7 +12,6 @@ import { combine, type Choice } from "./merge";
 import { serialize } from "../local/restore";
 
 function Access() {
-  const [step, setStep] = useState<"login" | "recover" | "code">("login");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -25,31 +24,14 @@ function Access() {
     setBusy(true);
     setMessage("");
     try {
-      if (step === "login") {
-        const { error } = await cloud.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (error) throw error;
-      } else if (step === "recover") {
-        await cloud.recovery(email);
-        setStep("code");
-        setMessage(
-          "Se l’indirizzo è autorizzato, controlla il codice ricevuto per email.",
-        );
-      } else {
-        await cloud.recovery(
-          email,
-          String(fields.get("token")).trim(),
-          password,
-        );
-        form.reset();
-        setStep("login");
-        setMessage("Password aggiornata. Accedi con la nuova password.");
-      }
+      const { error } = await cloud.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
     } catch {
       setMessage(
-        "Operazione non riuscita. Verifica rete, credenziali o codice e riprova.",
+        "Operazione non riuscita. Verifica rete e credenziali e riprova.",
       );
     } finally {
       setBusy(false);
@@ -60,58 +42,28 @@ function Access() {
       <p>Accesso riservato. L’archivio rimane locale fino alla conferma.</p>
       <label>
         Email
+        <input type="email" name="email" autoComplete="username" required />
+      </label>
+      <label>
+        Password
         <input
-          type="email"
-          name="email"
-          autoComplete="username"
+          type="password"
+          name="password"
+          autoComplete="current-password"
           required
-          readOnly={step === "code"}
         />
       </label>
-      {step === "code" && (
-        <label>
-          Codice ricevuto
-          <input
-            name="token"
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            pattern="[0-9]{6,10}"
-            required
-          />
-        </label>
-      )}
-      {step !== "recover" && (
-        <label key={step}>
-          {step === "login" ? "Password" : "Nuova password"}
-          <input
-            type="password"
-            name="password"
-            minLength={step === "code" ? 12 : 1}
-            autoComplete={
-              step === "login" ? "current-password" : "new-password"
-            }
-            required
-          />
-        </label>
-      )}
       {message && <p aria-live="polite">{message}</p>}
       <div className="backup-actions">
         <button className="sync-primary" disabled={busy}>
-          {step === "login"
-            ? "Accedi"
-            : step === "recover"
-              ? "Invia codice"
-              : "Cambia password"}
+          Accedi
         </button>
         <button
           type="button"
           disabled={busy}
-          onClick={() => {
-            setMessage("");
-            setStep(step === "login" ? "recover" : "login");
-          }}
+          onClick={() => location.assign("./?recovery=1")}
         >
-          {step === "login" ? "Recupera password" : "Torna all’accesso"}
+          Recupera password
         </button>
       </div>
     </form>

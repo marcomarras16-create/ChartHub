@@ -430,3 +430,26 @@
   min-height: 24px;
   flex-shrink: 0;
 }
+main.reset-page {
+  width: min(100%, 440px);
+  margin: clamp(20px, 8vh, 80px) auto;
+  display: block;
+}
+.reset-page .brand {
+  margin: 0 0 20px;
+}
+.reset-page h1 {
+  font-size: 21px;
+  margin: 20px 0;
+}
+.reset-page h1 svg {
+  color: var(--mint);
+}
+.reset-page button {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 44px;
+}
+.reset-page p {
+  line-height: 1.55;
+}

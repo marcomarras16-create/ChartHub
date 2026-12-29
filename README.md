@@ -14,6 +14,8 @@ Kraken rimane il provider per scelta consapevole del proprietario. **L’autoriz
 
 La build senza configurazione funziona in locale. Per collegare i dispositivi, esportare un backup da ciascuno, poi aprire **Impostazioni → Account e sincronizzazione**. Usare l’account personale creato dal proprietario, controllare l’anteprima e confermare il primo caricamento o l’unione. Prima della conferma il portafoglio rimane sul dispositivo. **Esci** sospende lo scambio. I dati restano disponibili offline, leggibili nel profilo e vincolati allo stesso account per le sincronizzazioni successive.
 
+**Recupera password** usa il link standard di Supabase Free con [PKCE e pagina di ritorno dedicata](docs/Supabase.md#recupero-con-link-standard). Nessun template personalizzato o SMTP esterno. Aprire il link nello stesso profilo che ha avviato la richiesta. La pagina mantiene la sessione di recupero in memoria e lascia ferma la sincronizzazione.
+
 La versione 3 di IndexedDB conserva i dati della PR 9, accorpa le scritture in una coda persistente e usa una revisione per proprietario in PostgreSQL. Il client confronta i singoli record con la base comune, segnala conflitti e possibili doppioni e convalida il registro prima di applicarlo. I valori derivati si ricalcolano in locale. Lo scambio avviene dopo le modifiche, alla riapertura, al ritorno della rete e ogni 20 secondi in primo piano. Le cancellazioni sono propagate. I backup JSON restano necessari. Una versione precedente che richiede IndexedDB v2 non può aprire il database v3.
 
 ## Avvio locale
@@ -155,7 +157,7 @@ node --test scripts/*.test.mjs
 npm run smoke
 ```
 
-- `SYNC_SCREENSHOTS=1 npm run smoke -- sync.spec.ts` rigenera le schermate della sincronizzazione. I test usano due browser isolati e API simulate. `node --test scripts/rls.test.mjs` applica la migrazione SQL a PostgreSQL effimero con PGlite e verifica le policy con due identità e il ruolo anonimo. Rimane il collaudo end-to-end con Auth e Data API reali.
+- `SYNC_SCREENSHOTS=1 npm run smoke -- sync.spec.ts recovery.spec.ts` rigenera le schermate della sincronizzazione. I test usano due browser isolati e API simulate. `node --test scripts/rls.test.mjs` applica la migrazione SQL a PostgreSQL effimero con PGlite e verifica le policy con due identità e il ruolo anonimo. Rimane il collaudo end-to-end con Auth e Data API reali.
 - `GESTURE_SCREENSHOTS=1 npm run smoke -- chartGestures.spec references.spec` rigenera le [prove di schermo intero, mirino e riferimenti ETP](docs/screenshots/gestures/) in Chromium su desktop, smartphone e tablet emulati. [Prove da eseguire su dispositivi Apple](docs/Installazione-iPhone-iPad.md#collaudo-delle-gesture-e-dei-riferimenti-etp).
 - `HISTORY_SCREENSHOTS=1 npm run smoke -- history.spec` rigenera le quattro schermate della PR 7 su shell POSIX.
 - `verify` esegue lint, TypeScript strict, Vitest senza rete e build. Gli script singoli sono `lint`, `typecheck`, `test`, `build`.
