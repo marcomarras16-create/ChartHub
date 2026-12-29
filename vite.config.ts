@@ -47,6 +47,8 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: "auth", test: /node_modules\/@supabase\// },
+            { name: "schema", test: /node_modules\/zod\// },
             {
               name: "chart",
               test: /node_modules\/(lightweight-charts|fancy-canvas)\//,

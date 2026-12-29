@@ -1,3 +1,6 @@
+import { configure, substitutions } from "./configure.mjs";
+const patches =
+  process.argv[2] === "--configured" ? substitutions(process.env) : {};
 // Confronta anche i file nascosti. Non seguire link fuori da dist.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -16,9 +19,21 @@ function inventory(dir) {
         stat.isFile() && stat.nlink === 1,
         "Elemento non consentito in dist",
       );
-      const digest = createHash("sha256")
-        .update(readFileSync(path))
-        .digest("hex");
+      let bytes = readFileSync(path);
+      const pairs = patches[path.replaceAll("\\", "/")];
+      if (pairs) {
+        let value = bytes.toString();
+        for (let i = 0; i < pairs.length; i += 2) {
+          assert.equal(
+            value.split(pairs[i + 1]).length,
+            2,
+            "Configurazione assente o duplicata",
+          );
+          value = value.replace(pairs[i + 1], pairs[i]);
+        }
+        bytes = Buffer.from(value);
+      }
+      const digest = createHash("sha256").update(bytes).digest("hex");
       return [digest + "  " + path.replaceAll("\\", "/")];
     });
 }
@@ -34,5 +49,6 @@ else {
     throw new Error(
       "Build diversa da quella verificata. Riesaminare dist prima del rilascio.",
     );
+  if (process.argv[2] === "--configure") configure();
   console.log("Contenuto di dist verificato.");
 }

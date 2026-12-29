@@ -21,7 +21,9 @@ async function opening(page: Page, ref = "68100", fx = "1,12") {
   await d.getByLabel("Data e ora").fill("2024-03-01T01:00");
   await d.getByLabel("Quantità").fill("1000");
   await d.getByLabel("Costo attribuito").fill("9400");
-  if (!ref) await expect(button(page, "Salva saldo")).toBeEnabled();
+  // Il test del simulatore sostituisce la quotazione solo dopo il completamento
+  // della ricerca. Le risposte tardive sono coperte da references.spec.ts.
+  await expect(button(page, "Salva saldo")).toBeEnabled();
   await d.getByLabel("Riferimento BTC").fill(ref);
   await d.getByLabel("Cambio USD").fill(fx);
   await submit(page, "Salva saldo");

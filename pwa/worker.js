@@ -50,3 +50,15 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
+
+// Solo dopo conferma esplicita, senza sostituire la shell di altre schede.
+self.addEventListener("message", event=>{
+ if(event.data!=="apply-update")return
+ event.waitUntil((async()=>{
+ const clients=await self.clients.matchAll({includeUncontrolled:true,type:"window"})
+ if(clients.some(client=>client.id!==event.source?.id && client.url.startsWith(index))){
+ event.source?.postMessage("other-tabs");return
+ }
+ await self.skipWaiting()
+ })())
+})

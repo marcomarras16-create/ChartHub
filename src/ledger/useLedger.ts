@@ -1,3 +1,4 @@
+import { refreshed } from "../local/events";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Market } from "../market/feed";
 import type { Options } from "../chart/options";
@@ -26,25 +27,34 @@ export function useLedger(market: Market, zone: Options["zone"]) {
   const busy = useRef(false);
   useEffect(() => {
     let live = true;
-    readLedger()
-      .then((saved) => {
-        if (live) {
-          setBook(saved);
-          setReady(true);
-          select(
-            saved.trades.at(-1)?.instrumentId ??
-              saved.instruments.find((i) => i.kind === "ETP")?.id ??
-              "",
-          );
-        }
-      })
-      .catch(() => {
-        if (live)
-          setError(
-            "Archivio locale non leggibile. Ricarica per riprovare. Nessun dato è stato sostituito.",
-          );
-      });
+    function reload() {
+      readLedger()
+        .then((saved) => {
+          if (live) {
+            setBook((current) =>
+              saved.revision >= current.revision ? saved : current,
+            );
+            setReady(true);
+            select((current) =>
+              saved.instruments.some((i) => i.id === current)
+                ? current
+                : (saved.trades.at(-1)?.instrumentId ??
+                  saved.instruments.find((i) => i.kind === "ETP")?.id ??
+                  ""),
+            );
+          }
+        })
+        .catch(() => {
+          if (live)
+            setError(
+              "Archivio locale non leggibile. Ricarica per riprovare. Nessun dato è stato sostituito.",
+            );
+        });
+    }
+    reload();
+    window.addEventListener(refreshed, reload);
     return () => {
+      window.removeEventListener(refreshed, reload);
       live = false;
     };
   }, []);

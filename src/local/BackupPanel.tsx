@@ -128,6 +128,12 @@ function Confirmation({
           stili locali.
         </p>
       )}
+      {before.link && (
+        <p className="warning">
+          Alla prossima sincronizzazione anche gli altri dispositivi riceveranno
+          le modifiche e le eventuali cancellazioni.
+        </p>
+      )}
       {!replace && conflict && <p role="alert">{conflict}</p>}
       <p>
         La copia di sicurezza precedente verrà aggiornata con i dati attuali.
