@@ -1,12 +1,20 @@
 # ChartHub · MVP per Cloudflare Pages Free
 
-Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP sono personali e locali. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
+Grafico personale BTC/USD spot da Kraken. La build non contiene serie dimostrative. Le annotazioni e il portafoglio BTC/ETP restano locali per impostazione predefinita. Il simulatore permette di valutare un acquisto ipotetico senza registrare ordini o creare account.
 
 **Rilascio su origine dedicata** · [Collegamento GitHub, configurazione e verifica](docs/Rilascio-MVP.md#cloudflare-pages) · [Installazione su iPhone e iPad](docs/Installazione-iPhone-iPad.md).
 
 Cloudflare Pages serve solo `dist/` alla radice del progetto HTTPS. Usare `npm ci && npm run build:pages` con Node 24 e `SKIP_DEPENDENCY_INSTALL=1` su Pages. Nessun workflow GitHub Actions. **Save and Deploy** avvia la prima pubblicazione. Disabilitare i deploy automatici di produzione e anteprima come indicato nella guida.
 
 Kraken rimane il provider per scelta consapevole del proprietario. **L’autorizzazione formale all’uso dei dati non è stata verificata.** La build non distribuisce archivi. Un cambio di origine richiede esportazione e importazione manuale del backup.
+
+## Account e sincronizzazione facoltativa
+
+[Configurazione manuale Supabase Free e Cloudflare Pages, quote, sicurezza e collaudo](docs/Supabase.md) · [Schermate simulate](docs/screenshots/sync/)
+
+La build senza configurazione funziona in locale. Per collegare i dispositivi, esportare un backup da ciascuno, poi aprire **Impostazioni → Account e sincronizzazione**. Usare l’account personale creato dal proprietario, controllare l’anteprima e confermare il primo caricamento o l’unione. Prima della conferma il portafoglio rimane sul dispositivo. **Esci** sospende lo scambio. I dati restano disponibili offline, leggibili nel profilo e vincolati allo stesso account per le sincronizzazioni successive.
+
+La versione 3 di IndexedDB conserva i dati della PR 9, accorpa le scritture in una coda persistente e usa una revisione per proprietario in PostgreSQL. Il client confronta i singoli record con la base comune, segnala conflitti e possibili doppioni e convalida il registro prima di applicarlo. I valori derivati si ricalcolano in locale. Lo scambio avviene dopo le modifiche, alla riapertura, al ritorno della rete e ogni 20 secondi in primo piano. Le cancellazioni sono propagate. I backup JSON restano necessari. Una versione precedente che richiede IndexedDB v2 non può aprire il database v3.
 
 ## Avvio locale
 
@@ -37,7 +45,7 @@ Aprire l'indirizzo indicato da Vite. Il grafico usa i due endpoint pubblici Krak
 
 ## Backup e ripristino
 
-**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi le cache Kraken e BCE, il CSV storico, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Nessuna sincronizzazione cloud.
+**Impostazioni → Dati e backup → Esporta backup** scarica un JSON in chiaro. Contiene dati personali. Conservarlo in un luogo sicuro fuori dal browser. Il file include strumenti, operazioni e saldi iniziali, quotazioni manuali, disegni, stili e preferenze. Restano esclusi le cache Kraken e BCE, il CSV storico, gli scenari temporanei, la cronologia annulla/ripristina e la copia preventiva. Su un dispositivo collegato, anche le modifiche di un ripristino si propagano agli altri dispositivi.
 
 1. Scegliere **Importa backup** e selezionare un file locale attendibile. Sono accettati JSON UTF-8 fino a 10 MiB con `schemaVersion: 1` e data UTC. L’app convalida i tipi e le proprietà con Zod, verifica ID, collegamenti, stili e decimali, quindi ricalcola l’intero storico per intercettare anche vendite impossibili. Gli ID ripetuti nel file lo rendono invalido.
 2. Confrontare le colonne **Ora**, **File** e **Dopo**. **Unisci** mantiene preferenze e stili predefiniti locali e importa le voci nuove. Identifica gli oggetti per ID e le quotazioni per strumento. Ignora duplicati già presenti e blocca conflitti tra dati diversi con lo stesso ID. Alle nuove operazioni assegna sequenze libere in ordine di origine. A parità di orario le voci locali precedono quelle importate. Operazioni con ID diversi restano distinte.
@@ -48,7 +56,7 @@ Una transazione IndexedDB confronta le tre revisioni lette in anteprima e salva 
 
 ### Aggiornamento dalla PR 5
 
-Alla prima apertura chiudere eventuali schede della vecchia versione. La versione 2 di `charthub-ledger` conserva il portafoglio e importa una volta il documento BTC/USD da `charthub-drawings` e le impostazioni da `charthub-chart-v1` in localStorage. La migrazione conserva gli originali, impedisce nuove scritture della versione 1 e non rilegge gli originali dopo una sostituzione. Evitare di alternare le versioni sulla stessa origine. Esportare un file appena possibile.
+Alla prima apertura chiudere eventuali schede della vecchia versione. Dalla versione 2, `charthub-ledger` conserva il portafoglio e importa una volta il documento BTC/USD da `charthub-drawings` e le impostazioni da `charthub-chart-v1` in localStorage. La migrazione conserva gli originali, impedisce nuove scritture della versione 1 e non rilegge gli originali dopo una sostituzione. Evitare di alternare le versioni sulla stessa origine. Esportare un file appena possibile.
 
 ## Portafoglio e operazioni
 
@@ -75,7 +83,7 @@ Il costo medio ponderato mobile è contabile, senza finalità fiscali. Ogni acqu
 
 I valori immessi restano stringhe decimali. Il replay con decimal.js (80 cifre significative) ordina per istante UTC e sequenza stabile e arrotonda a fini di visualizzazione. Anche una correzione retroattiva viene rifiutata se causerebbe una vendita allo scoperto in qualsiasi momento. Nessuna somma fra strumenti o valute differenti.
 
-IndexedDB `charthub-ledger`, versione 2, memorizza strumenti, operazioni e quotazioni con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti.
+IndexedDB `charthub-ledger`, versione 3, memorizza strumenti, operazioni e quotazioni con controllo di revisione. Se un'altra scheda ha scritto nel frattempo, ricaricare prima di ripetere la modifica. I dati restano nel browser su questa origine, inclusa la porta. Eliminare i dati del sito o disinstallare l'app può cancellarli. Conservare separatamente gli eseguiti.
 
 ## Simula acquisto
 
@@ -137,15 +145,17 @@ L’archivio CSV usa `charthub-kraken-archive`, distinto dagli snapshot recenti.
 
 La build di produzione usa un service worker su HTTPS o localhost. Per provarlo eseguire `npm run build` e `npm run preview`. La modalità di sviluppo lo esclude. Aprire l’app online e attendere **App pronta per l’uso offline** in Impostazioni. Visitare gli intervalli da conservare. Su iPhone/iPad in Safari scegliere **Condividi → Aggiungi alla schermata Home**. Nei browser che lo consentono usare **Installa app**. Aprire anche la versione installata online e verificare la disponibilità dei dati sul dispositivo prima di scollegarsi.
 
-La cache della versione contiene solo i file statici della build, inclusa la sezione Impostazioni. App, quotazioni e dati personali hanno archivi separati. La nuova versione attende la chiusura delle schede aperte. Usare **Controlla aggiornamenti**, salvare le modifiche, chiudere tutte le finestre di ChartHub e riaprire. L’attivazione rimuove solo le vecchie cache dell’app nello stesso percorso. Browser, profili e installazioni possono usare spazi di archiviazione separati. Usare il backup per trasferire dati tra origini o dispositivi.
+La cache della versione contiene solo i file statici della build, inclusa la sezione Impostazioni. App, quotazioni e dati personali hanno archivi separati. Un avviso segnala una nuova versione. Salvare le modifiche, chiudere le altre schede e scegliere **Aggiorna e riapri**, oppure chiudere tutte le finestre e riaprire. L’attivazione rimuove solo le vecchie cache dell’app nello stesso percorso. Browser, profili e installazioni possono usare spazi di archiviazione separati. Usare il backup per trasferire dati tra origini o dispositivi.
 
 ## Controlli locali
 
 ```sh
-npm run verify
+npm run build:pages
+node --test scripts/*.test.mjs
 npm run smoke
 ```
 
+- `SYNC_SCREENSHOTS=1 npm run smoke -- sync.spec.ts` rigenera le schermate della sincronizzazione. I test usano due browser isolati e API simulate. `node --test scripts/rls.test.mjs` applica la migrazione SQL a PostgreSQL effimero con PGlite e verifica le policy con due identità e il ruolo anonimo. Rimane il collaudo end-to-end con Auth e Data API reali.
 - `GESTURE_SCREENSHOTS=1 npm run smoke -- chartGestures.spec references.spec` rigenera le [prove di schermo intero, mirino e riferimenti ETP](docs/screenshots/gestures/) in Chromium su desktop, smartphone e tablet emulati. [Prove da eseguire su dispositivi Apple](docs/Installazione-iPhone-iPad.md#collaudo-delle-gesture-e-dei-riferimenti-etp).
 - `HISTORY_SCREENSHOTS=1 npm run smoke -- history.spec` rigenera le quattro schermate della PR 7 su shell POSIX.
 - `verify` esegue lint, TypeScript strict, Vitest senza rete e build. Gli script singoli sono `lint`, `typecheck`, `test`, `build`.
